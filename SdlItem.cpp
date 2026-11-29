@@ -53,13 +53,13 @@ void SdlItem::setShape(const int width, const int height)
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& SdlItem::getAnim() const
+const std::vector<std::shared_ptr<SiAnim>>& SdlItem::getAnim() const
 {
 	return m_animArray;
 }
 
 /*****************************************************************************/
-void SdlItem::setAnim(const std::vector<SiAnim*>& animArray)
+void SdlItem::setAnim(const std::vector<std::shared_ptr<SiAnim>>& animArray)
 {
 	m_animArray = animArray;
 
@@ -78,18 +78,19 @@ void SdlItem::setAnim(const std::vector<SiAnim*>& animArray)
 }
 
 /*****************************************************************************/
-void SdlItem::setAnim(SiAnim *anim)
+void SdlItem::setAnim(std::shared_ptr<SiAnim> anim)
 {
-	std::vector<SiAnim*> animArray;
-	animArray.push_back(anim);
+	int width = anim->getWidth();
+	int height = anim->getHeight();
 
-	m_animArray = animArray;
+	m_animArray.clear();
+	m_animArray.push_back(std::move(anim));
 
-	setShape(anim->getWidth(), anim->getHeight());
+	setShape(width, height);
 }
 
 /*****************************************************************************/
-void SdlItem::pushAnim(SiAnim * const anim)
+void SdlItem::pushAnim(const std::shared_ptr<SiAnim>& anim)
 {
 	int maxWidth = 0;
 	int maxHeight = 0;
@@ -131,13 +132,13 @@ void SdlItem::clearAnim()
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& SdlItem::getAnimClick() const
+const std::vector<std::shared_ptr<SiAnim>>& SdlItem::getAnimClick() const
 {
 	return m_animClick;
 }
 
 /*****************************************************************************/
-void SdlItem::setAnimClick(const std::vector<SiAnim*>& animClick)
+void SdlItem::setAnimClick(const std::vector<std::shared_ptr<SiAnim>>& animClick)
 {
 	m_animClick = animClick;
 }
@@ -149,24 +150,22 @@ void SdlItem::clearAnimClick()
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& SdlItem::getAnimOver() const
+const std::vector<std::shared_ptr<SiAnim>>& SdlItem::getAnimOver() const
 {
 	return m_animOver;
 }
 
 /*****************************************************************************/
-void SdlItem::setAnimOver(const std::vector<SiAnim*>& animOver)
+void SdlItem::setAnimOver(const std::vector<std::shared_ptr<SiAnim>>& animOver)
 {
 	m_animOver = animOver;
 }
 
 /*****************************************************************************/
-void SdlItem::setAnimOver(SiAnim *animOver)
+void SdlItem::setAnimOver(std::shared_ptr<SiAnim> animOver)
 {
-	std::vector<SiAnim*> animArray;
-	animArray.push_back(animOver);
-
-	m_animOver = animArray;
+	m_animOver.clear();
+	m_animOver.push_back(std::move(animOver));
 }
 
 /*****************************************************************************/
@@ -176,25 +175,25 @@ void SdlItem::clearAnimOver()
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& SdlItem::getDefaultAnimClick() const
+const std::vector<std::shared_ptr<SiAnim>>& SdlItem::getDefaultAnimClick() const
 {
 	return m_defaultAnimClick;
 }
 
 /*****************************************************************************/
-void SdlItem::setDefaultAnimClick(const std::vector<SiAnim*>& defaultAnimClick)
+void SdlItem::setDefaultAnimClick(const std::vector<std::shared_ptr<SiAnim>>& defaultAnimClick)
 {
 	m_defaultAnimClick = defaultAnimClick;
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& SdlItem::getDefaultAnimOver() const
+const std::vector<std::shared_ptr<SiAnim>>& SdlItem::getDefaultAnimOver() const
 {
 	return m_defaultAnimOver;
 }
 
 /*****************************************************************************/
-void SdlItem::setDefaultAnimOver(const std::vector<SiAnim*>& defaultAnimOver)
+void SdlItem::setDefaultAnimOver(const std::vector<std::shared_ptr<SiAnim>>& defaultAnimOver)
 {
 	m_defaultAnimOver = defaultAnimOver;
 }

@@ -620,6 +620,14 @@ int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, cons
 
 	int current_frame = get_current_frame(anim, isLoop, animStartTick);
 
+	// A malformed animation can have more delays than textures; never index
+	// past the texture array (SiAnim::getTexture() would read a bogus
+	// shared_ptr and crash).
+	if ((current_frame < 0) || (current_frame >= anim.getFrameQty()))
+	{
+		return -1;
+	}
+
 	sdl_blit_tex(anim.getTexture(current_frame)->getTexture(), rect, angle, zoomX, zoomY, isFlip, isOverlay);
 
 	return 0;
@@ -696,7 +704,7 @@ void sdl_print_item(SdlItem & item)
 }
 
 /*****************************************************************************/
-static void sdl_blit_anim_array(const SdlItem & item, const std::vector<SiAnim *> & animArray)
+static void sdl_blit_anim_array(const SdlItem & item, const std::vector<std::shared_ptr<SiAnim>> & animArray)
 {
 	int max_width = 0;
 	int max_height = 0;
@@ -719,7 +727,7 @@ static void sdl_blit_anim_array(const SdlItem & item, const std::vector<SiAnim *
 	SDL_Rect rect =
 	{ 0, 0, 0, 0 };
 
-	for (auto anim : animArray)
+	for (const auto & anim : animArray)
 	{
 		switch (item.getLayout())
 		{

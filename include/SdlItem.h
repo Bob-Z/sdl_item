@@ -21,10 +21,13 @@
 #define SDL_ITEM_SDLITEM_H_
 
 #include <functional>
+#include <memory>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL.h>
 #include <string>
 #include <vector>
+
+class SiAnim;
 
 class SdlItem
 {
@@ -40,26 +43,26 @@ public:
 	void setPos(const int x, const int y);
 	void setShape(const int width, const int height);
 
-	const std::vector<SiAnim*>& getAnim() const;
-	void setAnim(const std::vector<SiAnim*>& animArray);
-	void setAnim(SiAnim *anim);
-	void pushAnim(SiAnim * const anim);
+	const std::vector<std::shared_ptr<SiAnim>>& getAnim() const;
+	void setAnim(const std::vector<std::shared_ptr<SiAnim>>& animArray);
+	void setAnim(std::shared_ptr<SiAnim> anim);
+	void pushAnim(const std::shared_ptr<SiAnim>& anim);
 	void clearAnim();
 
-	const std::vector<SiAnim*>& getAnimClick() const;
-	void setAnimClick(const std::vector<SiAnim*>& animClick);
+	const std::vector<std::shared_ptr<SiAnim>>& getAnimClick() const;
+	void setAnimClick(const std::vector<std::shared_ptr<SiAnim>>& animClick);
 	void clearAnimClick();
 
-	const std::vector<SiAnim*>& getAnimOver() const;
-	void setAnimOver(const std::vector<SiAnim*>& animOver);
-	void setAnimOver(SiAnim *animOver);
+	const std::vector<std::shared_ptr<SiAnim>>& getAnimOver() const;
+	void setAnimOver(const std::vector<std::shared_ptr<SiAnim>>& animOver);
+	void setAnimOver(std::shared_ptr<SiAnim> animOver);
 	void clearAnimOver();
 
-	const std::vector<SiAnim*>& getDefaultAnimClick() const;
-	void setDefaultAnimClick(const std::vector<SiAnim*>& defaultAnimClick);
+	const std::vector<std::shared_ptr<SiAnim>>& getDefaultAnimClick() const;
+	void setDefaultAnimClick(const std::vector<std::shared_ptr<SiAnim>>& defaultAnimClick);
 
-	const std::vector<SiAnim*>& getDefaultAnimOver() const;
-	void setDefaultAnimOver(const std::vector<SiAnim*>& defaultAnimOver);
+	const std::vector<std::shared_ptr<SiAnim>>& getDefaultAnimOver() const;
+	void setDefaultAnimOver(const std::vector<std::shared_ptr<SiAnim>>& defaultAnimOver);
 
 	Layout getLayout() const;
 	void setLayout(Layout layout);
@@ -156,11 +159,11 @@ private:
 	int m_user1;	// User defined
 	int m_user2;	// User defined
 	bool m_overlay;
-	std::vector<SiAnim*> m_animArray;         //default sprite
-	std::vector<SiAnim*> m_animOver;  //is set to default_anim_over, when needed (i.e. mouse over this item)
-	std::vector<SiAnim*> m_defaultAnimOver;
-	std::vector<SiAnim*> m_animClick; //is set to default_anim_click, when needed (i.e. click on this item)
-	std::vector<SiAnim*> m_defaultAnimClick;
+	std::vector<std::shared_ptr<SiAnim>> m_animArray;         //default sprite
+	std::vector<std::shared_ptr<SiAnim>> m_animOver;  //is set to default_anim_over, when needed (i.e. mouse over this item)
+	std::vector<std::shared_ptr<SiAnim>> m_defaultAnimOver;
+	std::vector<std::shared_ptr<SiAnim>> m_animClick; //is set to default_anim_click, when needed (i.e. click on this item)
+	std::vector<std::shared_ptr<SiAnim>> m_defaultAnimClick;
 
 	Layout m_layout;	// How to display array of anim (default is top-left)
 	bool m_animLoop;
