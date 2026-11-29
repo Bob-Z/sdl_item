@@ -811,9 +811,11 @@ bool sdl_keyboard_manager(SDL_Event * event)
 				}
 			}
 		}
-		else
+		else if (focusedItem != nullptr)
 		{
-			// Keys are used to enter text
+			// Keys are used to enter text. Auto-repeat events can arrive after
+			// a screen change removed the focused editable item, so never
+			// dereference it without checking.
 			if (event->key.keysym.sym == SDLK_RETURN)
 			{
 				focusedItem->getEditCb()(focusedItem->getText());
