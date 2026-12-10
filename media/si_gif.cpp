@@ -52,7 +52,7 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 	int transparent = 0;
 	unsigned char transparent_color = 0;
 	int disposal = 0;
-	int delay = 0;
+	int delay = DEFAULT_DELAY_MS;
 	ColorMapObject * global_pal = nullptr;
 	ColorMapObject * pal = nullptr;
 	SDL_Surface* surf = nullptr;
@@ -104,15 +104,31 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 
 	surf = SDL_CreateRGBSurface(0, render_width, render_height, 32, 0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff);
 	prev_surf = SDL_CreateRGBSurface(0, render_width, render_height, 32, 0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff);
+	if (surf == nullptr || surf->pixels == nullptr || prev_surf == nullptr || prev_surf->pixels == nullptr)
+	{
+		if (surf != nullptr)
+		{
+			SDL_FreeSurface(surf);
+		}
+		if (prev_surf != nullptr)
+		{
+			SDL_FreeSurface(prev_surf);
+		}
+		DGifCloseFile(gif, &error);
+		return nullptr;
+	}
 
 	global_pal = gif->SColorMap;
 	pal = global_pal;
 
 	// Init with transparent background
-	memset(surf->pixels, 0, render_height * render_width * 4);
+	memset(surf->pixels, 0, static_cast<size_t>(render_height) * static_cast<size_t>(render_width) * 4);
 
 	for (i = 0; i < gif->ImageCount; i++)
 	{
+		transparent = 0;
+		disposal = 0;
+		delay = DEFAULT_DELAY_MS;
 		frame_left = gif->SavedImages[i].ImageDesc.Left;
 		frame_top = gif->SavedImages[i].ImageDesc.Top;
 		frame_width = gif->SavedImages[i].ImageDesc.Width;
@@ -146,18 +162,32 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 		// Save the current render if needed
 		if (disposal == DISPOSE_PREVIOUS)
 		{
-			memcpy(prev_surf->pixels, surf->pixels, render_height * render_width * 4);
+			memcpy(prev_surf->pixels, surf->pixels, static_cast<size_t>(render_height) * static_cast<size_t>(render_width) * 4);
 		}
 
 		// Fill surface buffer with raster bytes
-		if (allow_draw)
+		if (allow_draw && gif->SavedImages[i].RasterBits != nullptr && pal != nullptr && pal->Colors != nullptr)
 		{ // See DISPOSE_DO_NOT
 			for (y = 0; y < frame_height; y++)
 			{
+				const int canvasY = y + frame_top;
+				if (canvasY < 0 || canvasY >= render_height)
+				{
+					continue;
+				}
 				for (x = 0; x < frame_width; x++)
 				{
-					pix_index = ((x + frame_left) + ((y + frame_top) * render_width)) * 4;
-					col = gif->SavedImages[i].RasterBits[(x) + (y) * frame_width];
+					const int canvasX = x + frame_left;
+					if (canvasX < 0 || canvasX >= render_width)
+					{
+						continue;
+					}
+					pix_index = (canvasX + (canvasY * render_width)) * 4;
+					col = gif->SavedImages[i].RasterBits[x + (y * frame_width)];
+					if (col < 0 || col >= pal->ColorCount)
+					{
+						continue;
+					}
 					if (col == transparent_color && transparent)
 					{
 						// Transparent color means do not touch the render
@@ -200,7 +230,7 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 			break;
 		case DISPOSE_PREVIOUS:
 			// Restore previous render in frame
-			memcpy(surf->pixels, prev_surf->pixels, render_height * render_width * 4);
+			memcpy(surf->pixels, prev_surf->pixels, static_cast<size_t>(render_height) * static_cast<size_t>(render_width) * 4);
 			break;
 		default:
 			break;

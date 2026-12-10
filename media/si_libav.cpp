@@ -22,6 +22,8 @@
 #include <memory>
 #include <string>
 
+static constexpr int DEFAULT_DELAY_MS = 40;
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -42,9 +44,9 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 	bool loaded = false;
 	unsigned int i = 0;
 	auto anim = std::make_unique<SiAnim>();
-	struct SwsContext * swsCtx;
+	struct SwsContext * swsCtx = nullptr;
 	int videoStream = -1;
-	int delay = 0;
+	int delay = DEFAULT_DELAY_MS;
 	const AVCodec *codec = nullptr;
 	AVFrame *decodedFrame = nullptr;
 	AVFrame *frameRgba = nullptr;
@@ -68,10 +70,18 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 		if (formatCtx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO)
 		{
 			videoStream = i;
-			// total stream duration (in nanosecond) / number of image in the stream / 1000 (to get milliseconds
-			delay = formatCtx->duration / formatCtx->streams[i]->duration / 1000;
-			// If the above doesn't work try with frame_rate :
-			//delay = pFormatCtx->streams[i]->r_frame_rate;
+			if (formatCtx->streams[i]->avg_frame_rate.num > 0 && formatCtx->streams[i]->avg_frame_rate.den > 0)
+			{
+				delay = static_cast<int>((1000LL * formatCtx->streams[i]->avg_frame_rate.den) / formatCtx->streams[i]->avg_frame_rate.num);
+			}
+			else if (formatCtx->streams[i]->r_frame_rate.num > 0 && formatCtx->streams[i]->r_frame_rate.den > 0)
+			{
+				delay = static_cast<int>((1000LL * formatCtx->streams[i]->r_frame_rate.den) / formatCtx->streams[i]->r_frame_rate.num);
+			}
+			if (delay <= 0)
+			{
+				delay = DEFAULT_DELAY_MS;
+			}
 			break;
 		}
 	}
@@ -115,10 +125,18 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 		goto error;
 	}
 
+	if (codexCtx->width <= 0 || codexCtx->height <= 0)
+	{
+		goto error;
+	}
+
 	frameRgba->format = AV_PIX_FMT_RGBA;
 	frameRgba->height = codexCtx->height;
 	frameRgba->width = codexCtx->width;
-	av_frame_get_buffer(frameRgba, 16);
+	if (av_frame_get_buffer(frameRgba, 16) < 0)
+	{
+		goto error;
+	}
 
 	swsCtx = sws_getContext(codexCtx->width, codexCtx->height, codexCtx->pix_fmt, codexCtx->width, codexCtx->height, AV_PIX_FMT_RGBA,
 	SWS_BILINEAR, nullptr, nullptr, nullptr);
@@ -147,20 +165,25 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 					sws_scale(swsCtx, (const uint8_t * const *) decodedFrame->data, decodedFrame->linesize, 0, codexCtx->height, frameRgba->data,
 							frameRgba->linesize);
 
-					anim->pushDelay(delay);
-					anim->pushTexture(
-							SDL_CreateTexture(sdl_get_renderer(ctx), SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, codexCtx->width, codexCtx->height));
-
-					// Copy decoded bits to render texture
-					auto texture = anim->getTexture(i);
-					if (texture && texture->getTexture())
+					SDL_Texture * tex = nullptr;
+					SDL_Renderer * renderer = sdl_get_renderer(ctx);
+					if (renderer != nullptr)
 					{
-						if (SDL_UpdateTexture(texture->getTexture(), nullptr, frameRgba->data[0], frameRgba->linesize[0]) < 0)
-						{
-							//SDL_UpdateTexture error
-						}
+						tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, codexCtx->width, codexCtx->height);
 					}
-					i++;
+					if (tex != nullptr)
+					{
+						anim->pushDelay(delay);
+						anim->pushTexture(tex);
+
+						// Copy decoded bits to render texture
+						auto texture = anim->getTexture(i);
+						if (texture && texture->getTexture())
+						{
+							SDL_UpdateTexture(texture->getTexture(), nullptr, frameRgba->data[0], frameRgba->linesize[0]);
+						}
+						i++;
+					}
 				}
 			}
 		}
@@ -171,6 +194,11 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 	loaded = true;
 
 	error:
+
+	if (swsCtx)
+	{
+		sws_freeContext(swsCtx);
+	}
 
 	if (frameRgba)
 	{

@@ -50,6 +50,15 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	png_byte magic[8];
 	SDL_Texture * tex = nullptr;
 
+	if (width_out != nullptr)
+	{
+		*width_out = 0;
+	}
+	if (height_out != nullptr)
+	{
+		*height_out = 0;
+	}
+
 	// open image file
 	fp = fopen(filePath.c_str(), "rb");
 	if (!fp)
@@ -59,7 +68,11 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	}
 
 	// read magic number
-	fread(magic, 1, sizeof(magic), fp);
+	if (fread(magic, 1, sizeof(magic), fp) != sizeof(magic))
+	{
+		fclose(fp);
+		return nullptr;
+	}
 
 	// check for valid magic number
 	if (!png_check_sig(magic, sizeof(magic)))
@@ -149,9 +162,27 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	// retrieve updated information
 	png_get_IHDR(png_ptr, info_ptr, &width, &height, &bit_depth, &color_type, nullptr, nullptr, nullptr);
 
+	if (width == 0U || height == 0U)
+	{
+		png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
+		fclose(fp);
+		return nullptr;
+	}
+
 	// allocate the memory to hold the image using the fields of png_info.
 	surf = SDL_CreateRGBSurface(0, width, height, 32, 0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000);
-	memset(surf->pixels, 0, width * height * sizeof(Uint32));
+	if (surf == nullptr || surf->pixels == nullptr)
+	{
+		if (surf != nullptr)
+		{
+			SDL_FreeSurface(surf);
+		}
+		png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
+		fclose(fp);
+		return nullptr;
+	}
+
+	memset(surf->pixels, 0, static_cast<size_t>(width) * static_cast<size_t>(height) * sizeof(Uint32));
 	std::vector<png_bytep> row_pointers(height);
 
 	for (i = 0; i < height; i++)
@@ -171,11 +202,21 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	// close the file
 	fclose(fp);
 
-	tex = SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf);
+	SDL_Renderer * renderer = sdl_get_renderer(ctx);
+	if (renderer != nullptr)
+	{
+		tex = SDL_CreateTextureFromSurface(renderer, surf);
+	}
 	SDL_FreeSurface(surf);
 
-	*width_out = width;
-	*height_out = height;
+	if (width_out != nullptr)
+	{
+		*width_out = static_cast<int>(width);
+	}
+	if (height_out != nullptr)
+	{
+		*height_out = static_cast<int>(height);
+	}
 
 	return tex;
 }

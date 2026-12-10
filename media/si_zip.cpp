@@ -40,13 +40,21 @@ static void read_timing(const std::string & filePath, int timingQuantity, std::v
 {
 	FILE * file = nullptr;
 	file = fopen(filePath.c_str(), "r");
+	if (file == nullptr)
+	{
+		return;
+	}
 
 	int i = 0;
 	for (i = 0; i < timingQuantity; i++)
 	{
-		Uint32 delay = 0;
-		fscanf(file, "%d", &delay);
-		delayArray.push_back(delay);
+		unsigned int delay = DEFAULT_DELAY_MS;
+		if (fscanf(file, "%u", &delay) != 1)
+		{
+			delayArray.push_back(DEFAULT_DELAY_MS);
+			continue;
+		}
+		delayArray.push_back(static_cast<Uint32>(delay));
 	}
 	fclose(file);
 }
@@ -136,7 +144,11 @@ std::unique_ptr<SiAnim> libzip_load(SdlContext & ctx, const std::string & filePa
 
 	for (int i = 0; i < fileQty; i++)
 	{
-		zipFileNameArray.push_back(std::string(zip_get_name(fdZip, i, ZIP_FL_UNCHANGED)));
+		const char * name = zip_get_name(fdZip, i, ZIP_FL_UNCHANGED);
+		if (name != nullptr)
+		{
+			zipFileNameArray.push_back(std::string(name));
+		}
 	}
 
 	std::sort(zipFileNameArray.begin(), zipFileNameArray.end());
@@ -171,7 +183,12 @@ std::unique_ptr<SiAnim> libzip_load(SdlContext & ctx, const std::string & filePa
 		// PNG file
 		int width = 0;
 		int height = 0;
-		anim->pushTexture(libpng_load_texture(ctx, ZIP_TMP_FILE, &width, &height));
+		SDL_Texture * tex = libpng_load_texture(ctx, ZIP_TMP_FILE, &width, &height);
+		if (tex == nullptr)
+		{
+			continue;
+		}
+		anim->pushTexture(tex);
 		anim->setWidth(width);
 		anim->setHeight(height);
 	}
