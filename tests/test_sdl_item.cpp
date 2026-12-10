@@ -1,6 +1,7 @@
 #include "SdlItem.h"
 #include "SiAnim.h"
 #include "sdl.h"
+#include "reader.h"
 
 #include <cstring>
 #include <iostream>
@@ -288,6 +289,70 @@ static void test_keyboard_text_edit()
 	enter.key.repeat = 0;
 	CHECK(sdl_keyboard_manager(ctx, &enter) == true);
 	CHECK(submitted == "h");
+
+	// Key callback dispatch when no focused item.
+	SdlContext ctx2;
+	int downCount = 0;
+	int upCount = 0;
+	sdl_add_down_key_cb(ctx2, SDL_SCANCODE_A, [&]() { downCount++; });
+	sdl_add_up_key_cb(ctx2, SDL_SCANCODE_A, [&]() { upCount++; });
+
+	SDL_Event keyDown;
+	std::memset(&keyDown, 0, sizeof(keyDown));
+	keyDown.type = SDL_KEYDOWN;
+	keyDown.key.type = SDL_KEYDOWN;
+	keyDown.key.keysym.scancode = SDL_SCANCODE_A;
+	keyDown.key.repeat = 0;
+	CHECK(sdl_keyboard_manager(ctx2, &keyDown) == false);
+	CHECK(downCount == 1);
+
+	SDL_Event keyUp;
+	std::memset(&keyUp, 0, sizeof(keyUp));
+	keyUp.type = SDL_KEYUP;
+	keyUp.key.type = SDL_KEYUP;
+	keyUp.key.keysym.scancode = SDL_SCANCODE_A;
+	keyUp.key.repeat = 0;
+	CHECK(sdl_keyboard_manager(ctx2, &keyUp) == false);
+	CHECK(upCount == 1);
+}
+
+static void test_loader_fail_safe()
+{
+	SdlContext ctx;
+
+	// Invalid paths should fail gracefully.
+	CHECK(anim_load(ctx, "/tmp/does-not-exist.png") == nullptr);
+	CHECK(anim_load(ctx, "/tmp/does-not-exist.gif") == nullptr);
+	CHECK(anim_load(ctx, "/tmp/does-not-exist.zip") == nullptr);
+	CHECK(anim_load(ctx, "/tmp/does-not-exist.mp4") == nullptr);
+
+	// Invalid dimensions should not crash and should return a normalized anim.
+	auto bad = anim_create_color(ctx, 0, 10, 0xff00ff00);
+	CHECK(bad != nullptr);
+	CHECK(bad->getWidth() == 0);
+	CHECK(bad->getTotalDuration() == 0);
+}
+
+static void test_frame_selection_edges()
+{
+	SdlContext ctx;
+	SiAnim anim;
+	anim.pushTexture(nullptr);
+	anim.pushTexture(nullptr);
+	anim.setDelayArray({10, 20});
+	anim.normalize();
+
+	// Start tick offset.
+	ctx.globalTick = 15;
+	CHECK(sdl_anim_frame(ctx, anim, true, 5) == 1);
+	ctx.globalTick = 35;
+	CHECK(sdl_anim_frame(ctx, anim, true, 5) == 0);
+
+	// Non-loop before end.
+	ctx.globalTick = 5;
+	CHECK(sdl_anim_frame(ctx, anim, false, 0) == 0);
+	ctx.globalTick = 15;
+	CHECK(sdl_anim_frame(ctx, anim, false, 0) == 1);
 }
 
 int main()
@@ -296,6 +361,8 @@ int main()
 	test_text_edit_behavior();
 	test_hit_testing();
 	test_keyboard_text_edit();
+	test_loader_fail_safe();
+	test_frame_selection_edges();
 
 	if (failures != 0)
 	{
