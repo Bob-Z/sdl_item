@@ -153,7 +153,7 @@ void SiAnim::normalize()
 	}
 	else if (m_delayArray.size() < m_textureArray.size())
 	{
-		const Uint32 fillDelay = m_delayArray.empty() ? 0U : m_delayArray.back();
+		const Uint32 fillDelay = m_delayArray.back();
 		m_delayArray.resize(m_textureArray.size(), fillDelay);
 	}
 	else if (m_delayArray.size() > m_textureArray.size())

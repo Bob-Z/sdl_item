@@ -42,7 +42,7 @@ extern "C"
 std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePath)
 {
 	bool loaded = false;
-	unsigned int i = 0;
+	unsigned int frameIndex = 0;
 	auto anim = std::make_unique<SiAnim>();
 	struct SwsContext * swsCtx = nullptr;
 	int videoStream = -1;
@@ -162,7 +162,7 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 				if (avcodec_receive_frame(codexCtx, decodedFrame) == 0)
 				{
 					// Convert the image from its native format to RGBA
-					sws_scale(swsCtx, (const uint8_t * const *) decodedFrame->data, decodedFrame->linesize, 0, codexCtx->height, frameRgba->data,
+					sws_scale(swsCtx, static_cast<const uint8_t * const *>(decodedFrame->data), decodedFrame->linesize, 0, codexCtx->height, frameRgba->data,
 							frameRgba->linesize);
 
 					SDL_Texture * tex = nullptr;
@@ -177,12 +177,12 @@ std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePat
 						anim->pushTexture(tex);
 
 						// Copy decoded bits to render texture
-						auto texture = anim->getTexture(i);
+						auto texture = anim->getTexture(frameIndex);
 						if (texture && texture->getTexture())
 						{
 							SDL_UpdateTexture(texture->getTexture(), nullptr, frameRgba->data[0], frameRgba->linesize[0]);
 						}
-						i++;
+						frameIndex++;
 					}
 				}
 			}

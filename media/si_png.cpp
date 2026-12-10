@@ -101,7 +101,7 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	// set error handling
 	if (setjmp(png_jmpbuf(png_ptr)))
 	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, (png_info **) nullptr);
+		png_destroy_read_struct(&png_ptr, &info_ptr, static_cast<png_info **>(nullptr));
 		fclose(fp);
 		// If we get here, we had a problem reading the file
 		return nullptr;

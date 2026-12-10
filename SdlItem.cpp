@@ -633,7 +633,7 @@ void SdlItem::setUser2(int user2)
 }
 
 /*****************************************************************************/
-const std::string SdlItem::getUserString() const
+const std::string & SdlItem::getUserString() const
 {
 	return m_userString;
 }

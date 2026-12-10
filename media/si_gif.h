@@ -26,6 +26,6 @@ struct SdlContext;
 
 class SiAnim;
 
-std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePath);
+std::unique_ptr<SiAnim> giflib_load(const SdlContext & ctx, const std::string & filePath);
 
 #endif // MEDIA_GIF_H

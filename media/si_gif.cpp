@@ -44,15 +44,15 @@ static constexpr int DEFAULT_DELAY_MS = 40;
  http://wwwcdf.pd.infn.it/libgif/gif89.txt
  http://wwwcdf.pd.infn.it/libgif/gif_lib.html
  ************************************************************************/
-std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePath)
+std::unique_ptr<SiAnim> giflib_load(const SdlContext & ctx, const std::string & filePath)
 {
 	GifFileType * gif = nullptr;
 	int i = 0;
-	int j = 0;
-	int transparent = 0;
+	int j;
+	int transparent;
 	unsigned char transparent_color = 0;
-	int disposal = 0;
-	int delay = DEFAULT_DELAY_MS;
+	int disposal;
+	int delay;
 	ColorMapObject * global_pal = nullptr;
 	ColorMapObject * pal = nullptr;
 	SDL_Surface* surf = nullptr;
@@ -64,10 +64,10 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 	std::unique_ptr<SiAnim> anim;
 	int render_width;
 	int render_height;
-	int frame_left = 0;
-	int frame_top = 0;
-	int frame_width = 0;
-	int frame_height = 0;
+	int frame_left;
+	int frame_top;
+	int frame_width;
+	int frame_height;
 	int allow_draw = 1;
 	int error = 0;
 	int ret;
@@ -119,8 +119,6 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 	}
 
 	global_pal = gif->SColorMap;
-	pal = global_pal;
-
 	// Init with transparent background
 	memset(surf->pixels, 0, static_cast<size_t>(render_height) * static_cast<size_t>(render_width) * 4);
 
@@ -194,10 +192,10 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 					}
 					else
 					{
-						((char*) surf->pixels)[pix_index + 3] = pal->Colors[col].Red;
-						((char*) surf->pixels)[pix_index + 2] = pal->Colors[col].Green;
-						((char*) surf->pixels)[pix_index + 1] = pal->Colors[col].Blue;
-						((char*) surf->pixels)[pix_index + 0] = 0xFF;
+						(static_cast<char*>(surf->pixels))[pix_index + 3] = pal->Colors[col].Red;
+						(static_cast<char*>(surf->pixels))[pix_index + 2] = pal->Colors[col].Green;
+						(static_cast<char*>(surf->pixels))[pix_index + 1] = pal->Colors[col].Blue;
+						(static_cast<char*>(surf->pixels))[pix_index + 0] = 0xFF;
 					}
 				}
 			}
@@ -221,10 +219,10 @@ std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePa
 				for (x = 0; x < frame_width; x++)
 				{
 					pix_index = ((x + frame_left) + ((y + frame_top) * render_width)) * 4;
-					((char*) surf->pixels)[pix_index + 3] = 0;
-					((char*) surf->pixels)[pix_index + 2] = 0;
-					((char*) surf->pixels)[pix_index + 1] = 0;
-					((char*) surf->pixels)[pix_index + 0] = 0;
+					(static_cast<char*>(surf->pixels))[pix_index + 3] = 0;
+					(static_cast<char*>(surf->pixels))[pix_index + 2] = 0;
+					(static_cast<char*>(surf->pixels))[pix_index + 1] = 0;
+					(static_cast<char*>(surf->pixels))[pix_index + 0] = 0;
 				}
 			}
 			break;

@@ -148,7 +148,7 @@ public:
 	int getUser2() const;
 	void setUser2(int user2);
 
-	const std::string getUserString() const;
+	const std::string & getUserString() const;
 	void setUserString(const std::string & userString);
 
 	const void* getUserPtr() const;

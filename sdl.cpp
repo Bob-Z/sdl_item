@@ -194,7 +194,7 @@ static void get_virtual(const SdlContext & ctx, int & virtual_x_px, int & virtua
 }
 
 /*****************************************************************************/
-void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray)
+void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 {
 	/*
 	 if (ctx.isAppHasFocus == false)
@@ -203,16 +203,16 @@ void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray)
 	 }
 	 */
 
-	int mx = 0;
-	int my = 0;
+	int mx;
+	int my;
 	int vx = 0;
 	int vy = 0;
 	int width = 0;
 	int height = 0;
-	int zoomedX = 0;
-	int zoomedY = 0;
-	int zoomedW = 0;
-	int zoomedH = 0;
+	int zoomedX;
+	int zoomedY;
+	int zoomedW;
+	int zoomedH;
 
 	for (auto && item : itemArray)
 	{

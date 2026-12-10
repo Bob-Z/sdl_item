@@ -107,7 +107,7 @@ Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y);
 // Return true if a mouse event has been detected
 bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray);
 
-void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray);
+void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray);
 int sdl_screen_manager(SdlContext & ctx, SDL_Event * event);
 void sdl_loop_manager(SdlContext & ctx);
 void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoomX, double zoomY, int flip, int overlay);

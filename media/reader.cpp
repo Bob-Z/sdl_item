@@ -56,7 +56,7 @@ std::unique_ptr<SiAnim> anim_load(SdlContext & ctx, const std::string & filePath
 /******************************************************************************
  color is RGBA
  *****************************************************************************/
-std::unique_ptr<SiAnim> anim_create_color(SdlContext & ctx, int width, int height, Uint32 color)
+std::unique_ptr<SiAnim> anim_create_color(const SdlContext & ctx, int width, int height, Uint32 color)
 {
 	auto anim = std::make_unique<SiAnim>();
 
