@@ -610,47 +610,55 @@ void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double a
 /*****************************************************************************/
 static int get_current_frame(SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 startTick)
 {
-	if (anim.getTotalDuration() != 0U)
+	const int frameQty = anim.getFrameQty();
+	if (frameQty <= 0)
 	{
-		if (isLoop == true)
-		{
-			Uint32 tick = (ctx.globalTick - startTick) % anim.getTotalDuration();
-			Uint32 currentDelay = 0;
-			int frameIndex = 0;
-			for (auto && delay : anim.getDelayArray())
-			{
-				currentDelay += delay;
-				if (tick < currentDelay)
-				{
-					return frameIndex;
-				}
-				frameIndex++;
-			}
-		}
-		else
-		{
-			if (startTick + anim.getTotalDuration() < ctx.globalTick)
-			{
-				return anim.getFrameQty() - 1;
-			}
-			else
-			{
-				Uint32 tick = startTick;
-				int frameIndex = 0;
-				for (auto && delay : anim.getDelayArray())
-				{
-					if (tick + delay > ctx.globalTick)
-					{
-						return frameIndex;
-					}
-					tick += delay;
-					frameIndex++;
-				}
-			}
-		}
+		return 0;
 	}
 
-	return 0;
+	const Uint32 totalDuration = anim.getTotalDuration();
+	const auto & delays = anim.getDelayArray();
+	if (totalDuration == 0U || delays.empty() == true)
+	{
+		return 0;
+	}
+
+	if (isLoop == true)
+	{
+		const Uint32 tick = (ctx.globalTick - startTick) % totalDuration;
+		Uint32 currentDelay = 0;
+		int frameIndex = 0;
+		for (auto && delay : delays)
+		{
+			currentDelay += delay;
+			if (tick < currentDelay)
+			{
+				return (frameIndex < frameQty) ? frameIndex : (frameQty - 1);
+			}
+			frameIndex++;
+		}
+		return frameQty - 1;
+	}
+
+	if (ctx.globalTick >= startTick + totalDuration)
+	{
+		return frameQty - 1;
+	}
+
+	const Uint32 elapsed = ctx.globalTick - startTick;
+	Uint32 currentDelay = 0;
+	int frameIndex = 0;
+	for (auto && delay : delays)
+	{
+		currentDelay += delay;
+		if (elapsed < currentDelay)
+		{
+			return (frameIndex < frameQty) ? frameIndex : (frameQty - 1);
+		}
+		frameIndex++;
+	}
+
+	return frameQty - 1;
 }
 /******************************************************************************
  return 0 if blit OK
