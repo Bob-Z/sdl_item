@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.10)
 project(sdl_item VERSION 0.0.0 LANGUAGES C CXX)
 
 find_package(PkgConfig REQUIRED)
+include(GNUInstallDirs)
 
 # SDL2: prefer config package, fall back to pkg-config.
 find_package(SDL2 QUIET CONFIG)
@@ -43,9 +44,10 @@ add_library(${PROJECT_NAME} SHARED
 
 target_include_directories(${PROJECT_NAME}
 	PUBLIC
-		${CMAKE_CURRENT_SOURCE_DIR}
-		${CMAKE_CURRENT_SOURCE_DIR}/include
-		${CMAKE_CURRENT_SOURCE_DIR}/media
+		$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+		$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+		$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/media>
+		$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sdl_item>
 	PRIVATE
 		${LIBAVFORMAT_INCLUDE_DIRS}
 		${LIBAVCODEC_INCLUDE_DIRS}
@@ -86,3 +88,40 @@ if(SDL_ITEM_BUILD_TESTS)
 	)
 	add_test(NAME sdl_item COMMAND test_sdl_item)
 endif()
+
+
+install(TARGETS ${PROJECT_NAME}
+	EXPORT sdl_itemTargets
+	LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+	INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sdl_item
+)
+
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sdl_item)
+install(FILES media/reader.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sdl_item)
+
+install(EXPORT sdl_itemTargets
+	FILE sdl_itemTargets.cmake
+	NAMESPACE sdl_item::
+	DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/sdl_item
+)
+
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+	"${CMAKE_CURRENT_BINARY_DIR}/sdl_itemConfigVersion.cmake"
+	VERSION ${PROJECT_VERSION}
+	COMPATIBILITY SameMajorVersion
+)
+
+configure_package_config_file(
+	"${CMAKE_CURRENT_SOURCE_DIR}/cmake/sdl_itemConfig.cmake.in"
+	"${CMAKE_CURRENT_BINARY_DIR}/sdl_itemConfig.cmake"
+	INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/sdl_item
+)
+
+install(FILES
+	"${CMAKE_CURRENT_BINARY_DIR}/sdl_itemConfig.cmake"
+	"${CMAKE_CURRENT_BINARY_DIR}/sdl_itemConfigVersion.cmake"
+	DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/sdl_item
+)
