@@ -26,5 +26,5 @@ Compact orientation for agents working on `sdl_item` (SDL2 C++ graphics/media he
 
 - Global mutable state lives in `sdl.cpp` (window, renderer, focus item, virtual camera/zoom, key/mouse callback registries). Many functions assume `sdl_init` has run and `sdl_get_renderer()` is non-null.
 - Texture ownership: `SiTexture` wraps an `SDL_Texture*` and destroys it in its destructor; `SiAnim::pushTexture(SDL_Texture*)` takes ownership by wrapping into `shared_ptr<SiTexture>` and updates anim width/height to the max frame size.
-- `include/const.h` defines `true/false/TRUE/FALSE` as macros (legacy). Do not include it in C++ code that depends on real `bool` semantics; prefer normal C++ `bool`.
+- Do not add a `const.h` with `true/false/TRUE/FALSE` macros (legacy hazard; the parent repo has its own `code/common/const.h`).
 - Keep changes consistent with existing style/naming (`sdl_*` free functions, `Si*`/`SdlItem` classes, GPL file headers).
