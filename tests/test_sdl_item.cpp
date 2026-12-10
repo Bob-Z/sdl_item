@@ -464,6 +464,74 @@ static void test_frame_selection_edges()
 	CHECK(sdl_anim_frame(ctx, anim, false, 0) == 1);
 }
 
+static void test_renderer_backed_ui()
+{
+	SdlContext ctx;
+	setenv("SDL_VIDEODRIVER", "dummy", 1);
+	setenv("SDL_AUDIODRIVER", "dummy", 1);
+	if (sdl_init(ctx, "sdl_item_test_ui", false) == false || sdl_get_renderer(ctx) == nullptr)
+	{
+		return;
+	}
+
+	// Text/focus/edit flow: editable item gets focus and receives text input.
+	ItemArray items;
+	auto item = std::make_unique<SdlItem>();
+	item->setRect({0, 0, 100, 20});
+	item->setEditable(true);
+	std::string submitted;
+	item->setEditCb([&](const std::string & text) { submitted = text; });
+	const SdlItem * itemPtr = item.get();
+	items.push_back(std::move(item));
+
+	ctx.mouseX = 5;
+	ctx.mouseY = 5;
+	SDL_Event down = make_mouse_button(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, 1);
+	sdl_mouse_manager(ctx, &down, items);
+	CHECK(ctx.focusedItem == itemPtr);
+
+	SDL_Event text;
+	std::memset(&text, 0, sizeof(text));
+	text.type = SDL_TEXTINPUT;
+	text.text.type = SDL_TEXTINPUT;
+	text.text.text[0] = 'o';
+	text.text.text[1] = 'k';
+	text.text.text[2] = '\0';
+	sdl_keyboard_manager(ctx, &text);
+	CHECK(itemPtr->getText() == "ok");
+
+	SDL_Event enter;
+	std::memset(&enter, 0, sizeof(enter));
+	enter.type = SDL_KEYDOWN;
+	enter.key.type = SDL_KEYDOWN;
+	enter.key.keysym.sym = SDLK_RETURN;
+	sdl_keyboard_manager(ctx, &enter);
+	CHECK(submitted == "ok");
+
+	// Overlay/z-order interaction: overlay item consumes event before base item.
+	ItemArray ordered;
+	auto base = std::make_unique<SdlItem>();
+	base->setRect({0, 0, 50, 50});
+	int baseClicks = 0;
+	base->setClickLeftCb([&]() { baseClicks++; });
+	auto over = std::make_unique<SdlItem>();
+	over->setRect({0, 0, 50, 50});
+	over->setOverlay(true);
+	int overClicks = 0;
+	over->setClickLeftCb([&]() { overClicks++; });
+	ordered.push_back(std::move(base));
+	ordered.push_back(std::move(over));
+
+	SDL_Event down2 = make_mouse_button(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, 1);
+	sdl_mouse_manager(ctx, &down2, ordered);
+	SDL_Event up2 = make_mouse_button(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, 1);
+	sdl_mouse_manager(ctx, &up2, ordered);
+	CHECK(overClicks == 1);
+	CHECK(baseClicks == 0);
+
+	sdl_cleanup(ctx);
+}
+
 int main()
 {
 	test_anim_normalize_and_frame_selection();
@@ -473,6 +541,7 @@ int main()
 	test_loader_fail_safe();
 	test_loader_valid_fixtures();
 	test_frame_selection_edges();
+	test_renderer_backed_ui();
 
 	if (failures != 0)
 	{
