@@ -4,6 +4,7 @@
 #include "reader.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -376,6 +377,13 @@ static void test_loader_fail_safe()
 static void test_loader_valid_fixtures()
 {
 	SdlContext ctx;
+	bool hasRenderer = false;
+	setenv("SDL_VIDEODRIVER", "dummy", 1);
+	setenv("SDL_AUDIODRIVER", "dummy", 1);
+	if (sdl_init(ctx, "sdl_item_test", false) == true && sdl_get_renderer(ctx) != nullptr)
+	{
+		hasRenderer = true;
+	}
 
 	const auto pngPath = write_fixture("sdl_item_valid.png", FIXTURE_PNG, sizeof(FIXTURE_PNG));
 	const auto gifPath = write_fixture("sdl_item_valid.gif", FIXTURE_GIF, sizeof(FIXTURE_GIF));
@@ -385,8 +393,17 @@ static void test_loader_valid_fixtures()
 	CHECK(png != nullptr);
 	if (png != nullptr)
 	{
-		// Without a renderer texture creation may be skipped by some backends.
-		CHECK(png->getFrameQty() >= 0);
+		CHECK(png->getWidth() == 1);
+		CHECK(png->getHeight() == 1);
+		if (hasRenderer)
+		{
+			CHECK(png->getFrameQty() >= 1);
+		}
+		else
+		{
+			// Without a renderer texture creation may be skipped by some backends.
+			CHECK(png->getFrameQty() >= 0);
+		}
 	}
 
 	auto gif = anim_load(ctx, gifPath.string());
@@ -402,13 +419,24 @@ static void test_loader_valid_fixtures()
 	CHECK(zip != nullptr);
 	if (zip != nullptr)
 	{
-		// Frame count depends on renderer/texture creation availability.
-		CHECK(zip->getFrameQty() >= 0);
+		if (hasRenderer)
+		{
+			CHECK(zip->getFrameQty() >= 1);
+		}
+		else
+		{
+			CHECK(zip->getFrameQty() >= 0);
+		}
 	}
 
 	std::filesystem::remove(pngPath);
 	std::filesystem::remove(gifPath);
 	std::filesystem::remove(zipPath);
+
+	if (hasRenderer)
+	{
+		sdl_cleanup(ctx);
+	}
 }
 
 static void test_frame_selection_edges()
