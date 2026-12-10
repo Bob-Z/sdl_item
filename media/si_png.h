@@ -21,12 +21,13 @@
 #define MEDIA_PNG_H
 
 #include <memory>
+struct SdlContext;
 #include <string>
 
 class SiAnim;
 struct SDL_Texture;
 
-SDL_Texture * libpng_load_texture(const std::string & filePath, int * width_out, int * height_out);
-std::unique_ptr<SiAnim> libpng_load(const std::string & filePath);
+SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath, int * width_out, int * height_out);
+std::unique_ptr<SiAnim> libpng_load(SdlContext & ctx, const std::string & filePath);
 
 #endif // MEDIA_PNG_H

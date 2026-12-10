@@ -21,10 +21,11 @@
 #define MEDIA_GIF_H
 
 #include <memory>
+struct SdlContext;
 #include <string>
 
 class SiAnim;
 
-std::unique_ptr<SiAnim> giflib_load(const std::string & filePath);
+std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePath);
 
 #endif // MEDIA_GIF_H

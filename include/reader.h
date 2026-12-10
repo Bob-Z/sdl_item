@@ -25,8 +25,9 @@
 #include <string>
 
 class SiAnim;
+struct SdlContext;
 
-std::unique_ptr<SiAnim> anim_load(const std::string & filePath);
-std::unique_ptr<SiAnim> anim_create_color(int width, int height, Uint32 color);
+std::unique_ptr<SiAnim> anim_load(SdlContext & ctx, const std::string & filePath);
+std::unique_ptr<SiAnim> anim_create_color(SdlContext & ctx, int width, int height, Uint32 color);
 
 #endif // MEDIA_READER_H

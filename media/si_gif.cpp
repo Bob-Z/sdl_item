@@ -44,7 +44,7 @@ static constexpr int DEFAULT_DELAY_MS = 40;
  http://wwwcdf.pd.infn.it/libgif/gif89.txt
  http://wwwcdf.pd.infn.it/libgif/gif_lib.html
  ************************************************************************/
-std::unique_ptr<SiAnim> giflib_load(const std::string & filePath)
+std::unique_ptr<SiAnim> giflib_load(SdlContext & ctx, const std::string & filePath)
 {
 	GifFileType * gif = nullptr;
 	int i = 0;
@@ -174,7 +174,7 @@ std::unique_ptr<SiAnim> giflib_load(const std::string & filePath)
 		}
 
 		anim->pushDelay(delay);
-		anim->pushTexture(SDL_CreateTextureFromSurface(sdl_get_renderer(), surf));
+		anim->pushTexture(SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf));
 
 		// Prepare next rendering depending of disposal
 		allow_draw = 1;

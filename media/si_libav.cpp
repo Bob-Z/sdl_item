@@ -37,7 +37,7 @@ extern "C"
 #endif
 
 /*****************************************************************************/
-std::unique_ptr<SiAnim> libav_load(const std::string & filePath)
+std::unique_ptr<SiAnim> libav_load(SdlContext & ctx, const std::string & filePath)
 {
 	bool loaded = false;
 	unsigned int i = 0;
@@ -149,7 +149,7 @@ std::unique_ptr<SiAnim> libav_load(const std::string & filePath)
 
 					anim->pushDelay(delay);
 					anim->pushTexture(
-							SDL_CreateTexture(sdl_get_renderer(), SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, codexCtx->width, codexCtx->height));
+							SDL_CreateTexture(sdl_get_renderer(ctx), SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, codexCtx->width, codexCtx->height));
 
 					// Copy decoded bits to render texture
 					auto texture = anim->getTexture(i);

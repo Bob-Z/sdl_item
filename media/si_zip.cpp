@@ -94,7 +94,7 @@ static int extract_zip(struct zip *fdZip, int index)
 }
 
 /*****************************************************************************/
-std::unique_ptr<SiAnim> libzip_load(const std::string & filePath)
+std::unique_ptr<SiAnim> libzip_load(SdlContext & ctx, const std::string & filePath)
 {
 	int err = 0;
 	struct zip * fdZip = zip_open(filePath.c_str(), ZIP_CHECKCONS, &err);
@@ -171,7 +171,7 @@ std::unique_ptr<SiAnim> libzip_load(const std::string & filePath)
 		// PNG file
 		int width = 0;
 		int height = 0;
-		anim->pushTexture(libpng_load_texture(ZIP_TMP_FILE, &width, &height));
+		anim->pushTexture(libpng_load_texture(ctx, ZIP_TMP_FILE, &width, &height));
 		anim->setWidth(width);
 		anim->setHeight(height);
 	}

@@ -27,20 +27,20 @@
 #include <string>
 
 /*****************************************************************************/
-std::unique_ptr<SiAnim> anim_load(const std::string & filePath)
+std::unique_ptr<SiAnim> anim_load(SdlContext & ctx, const std::string & filePath)
 {
 	std::unique_ptr<SiAnim> ret;
 
-	ret = giflib_load(filePath);
+	ret = giflib_load(ctx, filePath);
 	if (ret == nullptr)
 	{
-		ret = libpng_load(filePath);
+		ret = libpng_load(ctx, filePath);
 		if (ret == nullptr)
 		{
-			ret = libzip_load(filePath);
+			ret = libzip_load(ctx, filePath);
 			if (ret == nullptr)
 			{
-				ret = libav_load(filePath);
+				ret = libav_load(ctx, filePath);
 			}
 		}
 	}
@@ -63,7 +63,7 @@ std::unique_ptr<SiAnim> anim_load(const std::string & filePath)
 /******************************************************************************
  color is RGBA
  *****************************************************************************/
-std::unique_ptr<SiAnim> anim_create_color(int width, int height, Uint32 color)
+std::unique_ptr<SiAnim> anim_create_color(SdlContext & ctx, int width, int height, Uint32 color)
 {
 	auto anim = std::make_unique<SiAnim>();
 
@@ -79,7 +79,7 @@ std::unique_ptr<SiAnim> anim_create_color(int width, int height, Uint32 color)
 		to_fill[i] = color;
 	}
 
-	anim->pushTexture(SDL_CreateTextureFromSurface(sdl_get_renderer(), surf));
+	anim->pushTexture(SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf));
 
 	SDL_FreeSurface(surf);
 

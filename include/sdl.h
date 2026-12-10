@@ -17,8 +17,13 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#ifndef SDL_ITEM_SDL_H_
+#define SDL_ITEM_SDL_H_
+
 #include "reader.h"
 #include "SdlItem.h"
+#include "SiKeyCallback.h"
+#include "SiMouseEvent.h"
 #include <functional>
 #include <memory>
 #include <SDL2/SDL.h>
@@ -52,50 +57,81 @@ using ItemArray = std::vector<std::unique_ptr<SdlItem>>;
 #define MOUSE_WHEEL_UP		3
 #define MOUSE_WHEEL_DOWN	4
 
-bool sdl_init(const std::string & title, const bool vsync);
-void sdl_cleanup(void);
-SDL_Renderer * sdl_get_renderer();
+struct SdlContext
+{
+	int fullscreen = 0;
+
+	std::function<void(std::string)> keyboard_text_cb;
+	SdlItem * focusedItem = nullptr;
+
+	int virtual_x = 0;
+	int virtual_y = 0;
+	double virtual_z = 1.0;
+	int old_vx = 0;
+	int old_vy = 0;
+	double old_vz = 1.0;
+	int current_vx = 0;
+	int current_vy = 0;
+	double currentVz = 1.0;
+	Uint32 virtual_tick = 0;
+	int mouseX = 0;
+	int mouseY = 0;
+	bool isAppHasFocus = false;
+	Uint32 globalTick = 0;
+
+	std::vector<SiKeyCallback> keyCbArray;
+	std::vector<SiMouseEvent> globalMouseEventArray;
+
+	SDL_Window * window = nullptr;
+	SDL_Renderer * renderer = nullptr;
+};
+
+bool sdl_init(SdlContext & ctx, const std::string & title, const bool vsync);
+void sdl_cleanup(SdlContext & ctx);
+SDL_Renderer * sdl_get_renderer(SdlContext & ctx);
 
 void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint32 B, Uint32 A);
 Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y);
 
 // Return true if a mouse event has been detected
-bool sdl_mouse_manager(SDL_Event * event, ItemArray & itemArray);
+bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray);
 
-void sdl_mouse_position_manager(ItemArray & itemArray);
-int sdl_screen_manager(SDL_Event * event);
-void sdl_loop_manager();
-void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoomX, double zoomY, int flip, int overlay);
-int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
+void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray);
+int sdl_screen_manager(SdlContext & ctx, SDL_Event * event);
+void sdl_loop_manager(SdlContext & ctx);
+void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoomX, double zoomY, int flip, int overlay);
+int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
 		const bool isOverlay, const Uint32 animStartTick);
 void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int *h);
-void sdl_print_item(SdlItem & item);
-int sdl_blit_item(SdlItem & item);
-void sdl_blit_item_list(std::vector<SdlItem> & itemArray);
+void sdl_print_item(SdlContext & ctx, SdlItem & item);
+int sdl_blit_item(SdlContext & ctx, SdlItem & item);
+void sdl_blit_item_list(SdlContext & ctx, std::vector<SdlItem> & itemArray);
 void sdl_keyboard_text_init(std::string * buf, const std::function<void(std::string)>& editCb);
-void sdl_init_screen();
+void sdl_init_screen(SdlContext & ctx);
 const std::string & sdl_keyboard_text_get_buf();
 
 // Return true is a key event has been detected
-bool sdl_keyboard_manager(SDL_Event * event);
+bool sdl_keyboard_manager(SdlContext & ctx, SDL_Event * event);
 
-void sdl_blit_to_screen();
-void sdl_set_virtual_x(int x);
-void sdl_set_virtual_y(int y);
-void sdl_set_virtual_z(double z);
-int sdl_get_virtual_x();
-int sdl_get_virtual_y();
-double sdl_get_virtual_z();
-void sdl_force_virtual_x(int x);
-void sdl_force_virtual_y(int y);
-void sdl_force_virtual_z(double z);
-void sdl_add_down_key_cb(const SDL_Scancode code, const std::function<void()> & downCb);
-void sdl_add_up_key_cb(const SDL_Scancode code, const std::function<void()> & upCb);
-void sdl_clean_key_cb();
-void sdl_add_mousecb(Uint32 event_type, std::function<void()> callBack);
-void sdl_free_mousecb();
-Uint32 sdl_get_global_time();
-std::unique_ptr<SiAnim> sdl_get_minimal_anim();
-void sdl_set_background_color(int R, int G, int B, int A);
-void sdl_get_output_size(int * width, int * height);
-void sdl_clear();
+void sdl_blit_to_screen(SdlContext & ctx);
+void sdl_set_virtual_x(SdlContext & ctx, int x);
+void sdl_set_virtual_y(SdlContext & ctx, int y);
+void sdl_set_virtual_z(SdlContext & ctx, double z);
+int sdl_get_virtual_x(SdlContext & ctx);
+int sdl_get_virtual_y(SdlContext & ctx);
+double sdl_get_virtual_z(SdlContext & ctx);
+void sdl_force_virtual_x(SdlContext & ctx, int x);
+void sdl_force_virtual_y(SdlContext & ctx, int y);
+void sdl_force_virtual_z(SdlContext & ctx, double z);
+void sdl_add_down_key_cb(SdlContext & ctx, const SDL_Scancode code, const std::function<void()> & downCb);
+void sdl_add_up_key_cb(SdlContext & ctx, const SDL_Scancode code, const std::function<void()> & upCb);
+void sdl_clean_key_cb(SdlContext & ctx);
+void sdl_add_mousecb(SdlContext & ctx, Uint32 event_type, std::function<void()> callBack);
+void sdl_free_mousecb(SdlContext & ctx);
+Uint32 sdl_get_global_time(SdlContext & ctx);
+std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx);
+void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A);
+void sdl_get_output_size(SdlContext & ctx, int * width, int * height);
+void sdl_clear(SdlContext & ctx);
+
+#endif

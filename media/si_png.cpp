@@ -36,7 +36,7 @@ extern "C"
 #endif
 
 /*****************************************************************************/
-SDL_Texture * libpng_load_texture(const std::string & filePath, int * width_out, int * height_out)
+SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath, int * width_out, int * height_out)
 {
 	FILE *fp = nullptr;
 	png_structp png_ptr = nullptr;
@@ -171,7 +171,7 @@ SDL_Texture * libpng_load_texture(const std::string & filePath, int * width_out,
 	// close the file
 	fclose(fp);
 
-	tex = SDL_CreateTextureFromSurface(sdl_get_renderer(), surf);
+	tex = SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf);
 	SDL_FreeSurface(surf);
 
 	*width_out = width;
@@ -181,12 +181,12 @@ SDL_Texture * libpng_load_texture(const std::string & filePath, int * width_out,
 }
 
 /*****************************************************************************/
-std::unique_ptr<SiAnim> libpng_load(const std::string & filePath)
+std::unique_ptr<SiAnim> libpng_load(SdlContext & ctx, const std::string & filePath)
 {
 	int width = 0;
 	int height = 0;
 
-	SDL_Texture * tex = libpng_load_texture(filePath, &width, &height);
+	SDL_Texture * tex = libpng_load_texture(ctx, filePath, &width, &height);
 	if (tex == nullptr)
 	{
 		return nullptr;

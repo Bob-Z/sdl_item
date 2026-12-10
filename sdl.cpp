@@ -31,39 +31,14 @@
 #include <string>
 #include <vector>
 
-static int fullscreen = 0;
-
-static std::function<void(std::string)> keyboard_text_cb;
-static SdlItem * focusedItem = nullptr;
-
-static int virtual_x = 0;
-static int virtual_y = 0;
-static double virtual_z = 1.0;
-static int old_vx = 0;
-static int old_vy = 0;
-static double old_vz = 1.0;
-static int current_vx = 0;
-static int current_vy = 0;
-static double currentVz = 1.0;
-static Uint32 virtual_tick = 0;
-static int mouseX = 0;
-static int mouseY = 0;
-static bool isAppHasFocus = false;
-static Uint32 globalTick;
-
-static std::vector<struct SiKeyCallback> keyCbArray;
-static std::vector<struct SiMouseEvent> globalMouseEventArray;
-
-static SDL_Window * window = nullptr;
-static SDL_Renderer * renderer = nullptr;
 
 static constexpr int DEFAULT_SCREEN_W = 1024;
 static constexpr int DEFAULT_SCREEN_H = 768;
 
 /*****************************************************************************/
-SDL_Renderer * sdl_get_renderer()
+SDL_Renderer * sdl_get_renderer(SdlContext & ctx)
 {
-	return renderer;
+	return ctx.renderer;
 }
 
 /*****************************************************************************/
@@ -84,26 +59,26 @@ Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y)
 }
 
 /*****************************************************************************/
-void sdl_cleanup()
+void sdl_cleanup(SdlContext & ctx)
 {
 	if (SDL_WasInit(0) != 0U)
 	{
 		SDL_StopTextInput();
 	}
 
-	keyCbArray.clear();
-	globalMouseEventArray.clear();
-	focusedItem = nullptr;
+	ctx.keyCbArray.clear();
+	ctx.globalMouseEventArray.clear();
+	ctx.focusedItem = nullptr;
 
-	if (renderer != nullptr)
+	if (ctx.renderer != nullptr)
 	{
-		SDL_DestroyRenderer(renderer);
-		renderer = nullptr;
+		SDL_DestroyRenderer(ctx.renderer);
+		ctx.renderer = nullptr;
 	}
-	if (window != nullptr)
+	if (ctx.window != nullptr)
 	{
-		SDL_DestroyWindow(window);
-		window = nullptr;
+		SDL_DestroyWindow(ctx.window);
+		ctx.window = nullptr;
 	}
 
 	if (TTF_WasInit() != 0)
@@ -114,11 +89,15 @@ void sdl_cleanup()
 	{
 		SDL_Quit();
 	}
+
+	ctx = SdlContext{};
 }
 
 /*****************************************************************************/
-bool sdl_init(const std::string & title, const bool vsync)
+bool sdl_init(SdlContext & ctx, const std::string & title, const bool vsync)
 {
+	ctx = SdlContext{};
+
 	if (SDL_Init(SDL_INIT_EVERYTHING) < 0)
 	{
 		return false;
@@ -126,16 +105,16 @@ bool sdl_init(const std::string & title, const bool vsync)
 
 	if (TTF_Init() == -1)
 	{
-		sdl_cleanup();
+		sdl_cleanup(ctx);
 		return false;
 	}
 
-	window = SDL_CreateWindow(title.c_str(),
+	ctx.window = SDL_CreateWindow(title.c_str(),
 	SDL_WINDOWPOS_UNDEFINED,
 	SDL_WINDOWPOS_UNDEFINED, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H, SDL_WINDOW_RESIZABLE);
-	if (window == nullptr)
+	if (ctx.window == nullptr)
 	{
-		sdl_cleanup();
+		sdl_cleanup(ctx);
 		return false;
 	}
 
@@ -145,41 +124,41 @@ bool sdl_init(const std::string & title, const bool vsync)
 		flags |= SDL_RENDERER_PRESENTVSYNC;
 	}
 
-	renderer = SDL_CreateRenderer(window, -1, flags);
-	if (renderer == nullptr)
+	ctx.renderer = SDL_CreateRenderer(ctx.window, -1, flags);
+	if (ctx.renderer == nullptr)
 	{
-		sdl_cleanup();
+		sdl_cleanup(ctx);
 		return false;
 	}
 
-	SDL_RenderSetLogicalSize(renderer, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H);
+	SDL_RenderSetLogicalSize(ctx.renderer, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H);
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
 	SDL_StartTextInput();
 
-	atexit(sdl_cleanup);
+	/* atexit cleanup not supported for explicit contexts; caller must call sdl_cleanup(ctx). */
 	return true;
 }
 
 /*****************************************************************************/
-void sdl_init_screen()
+void sdl_init_screen(SdlContext & ctx)
 {
-	focusedItem = nullptr;
+	ctx.focusedItem = nullptr;
 }
 
 /*****************************************************************************/
-static void get_virtual(SDL_Renderer * renderer, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
+static void get_virtual(SdlContext & ctx, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
 {
-	SDL_GetRendererOutputSize(renderer, &width_px, &height_px);
+	SDL_GetRendererOutputSize(ctx.renderer, &width_px, &height_px);
 
-	virtual_x_px = (width_px / currentVz / 2) - current_vx;
-	virtual_y_px = (height_px / currentVz / 2) - current_vy;
+	virtual_x_px = (width_px / ctx.currentVz / 2) - ctx.current_vx;
+	virtual_y_px = (height_px / ctx.currentVz / 2) - ctx.current_vy;
 }
 
 /*****************************************************************************/
-void sdl_mouse_position_manager(ItemArray & itemArray)
+void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray)
 {
 	/*
-	 if (isAppHasFocus == false)
+	 if (ctx.isAppHasFocus == false)
 	 {
 	 return;
 	 }
@@ -200,8 +179,8 @@ void sdl_mouse_position_manager(ItemArray & itemArray)
 	{
 		if (item->isOverlay() == true)
 		{
-			mx = mouseX;
-			my = mouseY;
+			mx = ctx.mouseX;
+			my = ctx.mouseY;
 			zoomedX = item->getRect().x;
 			zoomedY = item->getRect().y;
 			zoomedW = item->getRect().w;
@@ -209,13 +188,13 @@ void sdl_mouse_position_manager(ItemArray & itemArray)
 		}
 		else
 		{
-			get_virtual(renderer, vx, vy, width, height);
-			mx = mouseX - (vx * currentVz);
-			my = mouseY - (vy * currentVz);
-			zoomedX = item->getRect().x * currentVz;
-			zoomedY = item->getRect().y * currentVz;
-			zoomedW = item->getRect().w * currentVz;
-			zoomedH = item->getRect().h * currentVz;
+			get_virtual(ctx, vx, vy, width, height);
+			mx = ctx.mouseX - (vx * ctx.currentVz);
+			my = ctx.mouseY - (vy * ctx.currentVz);
+			zoomedX = item->getRect().x * ctx.currentVz;
+			zoomedY = item->getRect().y * ctx.currentVz;
+			zoomedW = item->getRect().w * ctx.currentVz;
+			zoomedH = item->getRect().h * ctx.currentVz;
 		}
 
 		item->clearAnimOver();
@@ -235,7 +214,7 @@ void sdl_mouse_position_manager(ItemArray & itemArray)
 }
 
 /*****************************************************************************/
-bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bool isOverlay, Uint32 & timeStamp)
+bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray, bool isOverlay, Uint32 & timeStamp)
 {
 	int mx = 0;
 	int my = 0;
@@ -243,13 +222,13 @@ bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bo
 	int zoomedY = 0;
 	int zoomedW = 0;
 	int zoomedH = 0;
-	focusedItem = nullptr;
+	ctx.focusedItem = nullptr;
 
 	int vx = 0;
 	int vy = 0;
 	int width = 0;
 	int height = 0;
-	get_virtual(renderer, vx, vy, width, height);
+	get_virtual(ctx, vx, vy, width, height);
 
 	bool itemFound = false;
 
@@ -261,8 +240,8 @@ bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bo
 			{
 				continue;
 			}
-			mx = mouseX;
-			my = mouseY;
+			mx = ctx.mouseX;
+			my = ctx.mouseY;
 			zoomedX = item->getRect().x;
 			zoomedY = item->getRect().y;
 			zoomedW = item->getRect().w;
@@ -274,12 +253,12 @@ bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bo
 			{
 				continue;
 			}
-			mx = mouseX - (vx * currentVz);
-			my = mouseY - (vy * currentVz);
-			zoomedX = item->getRect().x * currentVz;
-			zoomedY = item->getRect().y * currentVz;
-			zoomedW = item->getRect().w * currentVz;
-			zoomedH = item->getRect().h * currentVz;
+			mx = ctx.mouseX - (vx * ctx.currentVz);
+			my = ctx.mouseY - (vy * ctx.currentVz);
+			zoomedX = item->getRect().x * ctx.currentVz;
+			zoomedY = item->getRect().y * ctx.currentVz;
+			zoomedW = item->getRect().w * ctx.currentVz;
+			zoomedH = item->getRect().h * ctx.currentVz;
 		}
 
 		// Manage event related to mouse position
@@ -302,11 +281,11 @@ bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bo
 				}
 				break;
 			case SDL_MOUSEBUTTONDOWN:
-				focusedItem = nullptr;
+				ctx.focusedItem = nullptr;
 
 				if (item->isEditable() == true)
 				{
-					focusedItem = item.get();
+					ctx.focusedItem = item.get();
 				}
 
 				if ((bool(item->getClickLeftCb()) == true) && (event->button.button == SDL_BUTTON_LEFT))
@@ -360,7 +339,7 @@ bool sdl_mouse_manager_with_overlay(SDL_Event * event, ItemArray & itemArray, bo
 }
 
 /*****************************************************************************/
-bool sdl_mouse_manager(SDL_Event * event, ItemArray & itemArray)
+bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray)
 {
 	static Uint32 timeStamp = 0;
 
@@ -369,33 +348,33 @@ bool sdl_mouse_manager(SDL_Event * event, ItemArray & itemArray)
 		switch (event->window.event)
 		{
 		case SDL_WINDOWEVENT_ENTER:
-			isAppHasFocus = true;
+			ctx.isAppHasFocus = true;
 			break;
 		case SDL_WINDOWEVENT_LEAVE:
-			isAppHasFocus = false;
+			ctx.isAppHasFocus = false;
 			break;
 		default:
 			break;
 		}
 	}
 
-	if (isAppHasFocus == false)
+	if (ctx.isAppHasFocus == false)
 	{
 		return false;
 	}
 
 	if (event->type == SDL_MOUSEMOTION)
 	{
-		mouseX = event->motion.x;
-		mouseY = event->motion.y;
+		ctx.mouseX = event->motion.x;
+		ctx.mouseY = event->motion.y;
 	}
 
-	if (sdl_mouse_manager_with_overlay(event, itemArray, true, timeStamp) == false)
+	if (sdl_mouse_manager_with_overlay(ctx, event, itemArray, true, timeStamp) == false)
 	{
-		sdl_mouse_manager_with_overlay(event, itemArray, false, timeStamp);
+		sdl_mouse_manager_with_overlay(ctx, event, itemArray, false, timeStamp);
 	}
 
-	for (auto && mouseEvent : globalMouseEventArray)
+	for (auto && mouseEvent : ctx.globalMouseEventArray)
 	{
 		switch (event->type)
 		{
@@ -447,7 +426,7 @@ bool sdl_mouse_manager(SDL_Event * event, ItemArray & itemArray)
  Take care of system's windowing event
  return 1 if caller need to redraw it's screen
  *****************************************************************************/
-int sdl_screen_manager(SDL_Event * event)
+int sdl_screen_manager(SdlContext & ctx, SDL_Event * event)
 {
 	const Uint8 *keystate = nullptr;
 
@@ -457,7 +436,7 @@ int sdl_screen_manager(SDL_Event * event)
 		switch (event->window.event)
 		{
 		case SDL_WINDOWEVENT_RESIZED:
-			SDL_RenderSetLogicalSize(renderer, event->window.data1, event->window.data2);
+			SDL_RenderSetLogicalSize(ctx.renderer, event->window.data1, event->window.data2);
 			return 1;
 		}
 		break;
@@ -469,15 +448,15 @@ int sdl_screen_manager(SDL_Event * event)
 
 			if (keystate[SDL_SCANCODE_RALT] || keystate[SDL_SCANCODE_LALT])
 			{
-				if (!fullscreen)
+				if (!ctx.fullscreen)
 				{
-					fullscreen = SDL_WINDOW_FULLSCREEN_DESKTOP;
+					ctx.fullscreen = SDL_WINDOW_FULLSCREEN_DESKTOP;
 				}
 				else
 				{
-					fullscreen = 0;
+					ctx.fullscreen = 0;
 				}
-				SDL_SetWindowFullscreen(window, fullscreen);
+				SDL_SetWindowFullscreen(ctx.window, ctx.fullscreen);
 				break;
 			}
 			break;
@@ -496,7 +475,7 @@ int sdl_screen_manager(SDL_Event * event)
 }
 
 /*****************************************************************************/
-void sdl_loop_manager()
+void sdl_loop_manager(SdlContext & ctx)
 {
 	static Uint32 oldTimer = 0U;
 
@@ -505,7 +484,7 @@ void sdl_loop_manager()
 		oldTimer = SDL_GetTicks();
 	}
 
-	globalTick = SDL_GetTicks();
+	ctx.globalTick = SDL_GetTicks();
 #if 0
 	if( timer < oldTimer + FRAME_DELAY )
 	{
@@ -513,29 +492,29 @@ void sdl_loop_manager()
 	}
 #endif
 
-	if (virtual_tick + VIRTUAL_CAMERA_ANIM_DURATION > globalTick)
+	if (ctx.virtual_tick + VIRTUAL_CAMERA_ANIM_DURATION > ctx.globalTick)
 	{
-		current_vx = (int) ((double) old_vx + (double) (virtual_x - old_vx) * (double) (globalTick - virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION);
-		current_vy = (int) ((double) old_vy + (double) (virtual_y - old_vy) * (double) (globalTick - virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION);
-		currentVz = (double) old_vz + (double) (virtual_z - old_vz) * (double) (globalTick - virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION;
+		ctx.current_vx = (int) ((double) ctx.old_vx + (double) (ctx.virtual_x - ctx.old_vx) * (double) (ctx.globalTick - ctx.virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION);
+		ctx.current_vy = (int) ((double) ctx.old_vy + (double) (ctx.virtual_y - ctx.old_vy) * (double) (ctx.globalTick - ctx.virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION);
+		ctx.currentVz = (double) ctx.old_vz + (double) (ctx.virtual_z - ctx.old_vz) * (double) (ctx.globalTick - ctx.virtual_tick) / (double) VIRTUAL_CAMERA_ANIM_DURATION;
 	}
 	else
 	{
-		old_vx = virtual_x;
-		current_vx = virtual_x;
+		ctx.old_vx = ctx.virtual_x;
+		ctx.current_vx = ctx.virtual_x;
 
-		old_vy = virtual_y;
-		current_vy = virtual_y;
+		ctx.old_vy = ctx.virtual_y;
+		ctx.current_vy = ctx.virtual_y;
 
-		old_vz = virtual_z;
-		currentVz = virtual_z;
+		ctx.old_vz = ctx.virtual_z;
+		ctx.currentVz = ctx.virtual_z;
 	}
 }
 
 /******************************************************************************
  flip is one of SDL_FLIP_NONE, SDL_FLIP_HORIZONTAL, SDL_FLIP_VERTICAL
  *****************************************************************************/
-void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_x, double zoom_y, int flip, int overlay)
+void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_x, double zoom_y, int flip, int overlay)
 {
 	SDL_Rect r =
 	{ 0, 0, 0, 0 };
@@ -549,7 +528,7 @@ void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_
 		return;
 	}
 
-	get_virtual(renderer, vx, vy, width_px, height_px);
+	get_virtual(ctx, vx, vy, width_px, height_px);
 
 	if (overlay == 1)
 	{
@@ -572,10 +551,10 @@ void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_
 	if (overlay == 0)
 	{
 		// Virtual zoom
-		r.x = ceil((double) r.x * currentVz);
-		r.y = ceil((double) r.y * currentVz);
-		r.w = ceil((double) r.w * currentVz);
-		r.h = ceil((double) r.h * currentVz);
+		r.x = ceil((double) r.x * ctx.currentVz);
+		r.y = ceil((double) r.y * ctx.currentVz);
+		r.w = ceil((double) r.w * ctx.currentVz);
+		r.h = ceil((double) r.h * ctx.currentVz);
 	}
 
 	// Crop
@@ -586,7 +565,7 @@ void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_
 
 	if (tex != nullptr)
 	{
-		if (SDL_RenderCopyEx(renderer, tex, nullptr, &r, angle, nullptr, (SDL_RendererFlip) flip) < 0)
+		if (SDL_RenderCopyEx(ctx.renderer, tex, nullptr, &r, angle, nullptr, (SDL_RendererFlip) flip) < 0)
 		{
 			//Error
 		}
@@ -594,13 +573,13 @@ void sdl_blit_tex(SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_
 }
 
 /*****************************************************************************/
-static int get_current_frame(const SiAnim & anim, const bool isLoop, const Uint32 startTick)
+static int get_current_frame(SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 startTick)
 {
 	if (anim.getTotalDuration() != 0U)
 	{
 		if (isLoop == true)
 		{
-			Uint32 tick = (globalTick - startTick) % anim.getTotalDuration();
+			Uint32 tick = (ctx.globalTick - startTick) % anim.getTotalDuration();
 			Uint32 currentDelay = 0;
 			int frameIndex = 0;
 			for (auto && delay : anim.getDelayArray())
@@ -615,7 +594,7 @@ static int get_current_frame(const SiAnim & anim, const bool isLoop, const Uint3
 		}
 		else
 		{
-			if (startTick + anim.getTotalDuration() < globalTick)
+			if (startTick + anim.getTotalDuration() < ctx.globalTick)
 			{
 				return anim.getFrameQty() - 1;
 			}
@@ -625,7 +604,7 @@ static int get_current_frame(const SiAnim & anim, const bool isLoop, const Uint3
 				int frameIndex = 0;
 				for (auto && delay : anim.getDelayArray())
 				{
-					if (tick + delay > globalTick)
+					if (tick + delay > ctx.globalTick)
 					{
 						return frameIndex;
 					}
@@ -642,7 +621,7 @@ static int get_current_frame(const SiAnim & anim, const bool isLoop, const Uint3
  return 0 if blit OK
  return -1 if blit NOK
  *****************************************************************************/
-int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
+int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
 		const bool isOverlay, const Uint32 animStartTick)
 {
 	if (anim.getTextureArray().size() == 0)
@@ -650,7 +629,7 @@ int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, cons
 		return -1;
 	}
 
-	int current_frame = get_current_frame(anim, isLoop, animStartTick);
+	int current_frame = get_current_frame(ctx, anim, isLoop, animStartTick);
 
 	// A malformed animation can have more delays than textures; never index
 	// past the texture array.
@@ -665,7 +644,7 @@ int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, cons
 		return -1;
 	}
 
-	sdl_blit_tex(texture->getTexture(), rect, angle, zoomX, zoomY, isFlip, isOverlay);
+	sdl_blit_tex(ctx, texture->getTexture(), rect, angle, zoomX, zoomY, isFlip, isOverlay);
 
 	return 0;
 }
@@ -682,7 +661,7 @@ void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int
 }
 
 /*****************************************************************************/
-void sdl_print_item(SdlItem & item)
+void sdl_print_item(SdlContext & ctx, SdlItem & item)
 {
 	if (item.getText().empty() == true)
 	{
@@ -721,8 +700,8 @@ void sdl_print_item(SdlItem & item)
 	{
 		rect.w = backgroundWidth;
 		rect.h = backgroundHeight;
-		auto bgAnim = anim_create_color(rect.w, rect.h, item.getBackGroudColor());
-		sdl_blit_anim(*bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+		auto bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
+		sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
 	}
 
 	if (item.getTextTexture() == nullptr)
@@ -733,18 +712,18 @@ void sdl_print_item(SdlItem & item)
 		SDL_Surface * surf = TTF_RenderText_Blended(item.getFont(), item.getText().c_str(), fg);
 		if (surf != nullptr)
 		{
-			item.setTextTexture(SDL_CreateTextureFromSurface(renderer, surf));
+			item.setTextTexture(SDL_CreateTextureFromSurface(ctx.renderer, surf));
 			SDL_FreeSurface(surf);
 		}
 	}
 
 	rect.w = textWidth;
 	rect.h = textHeight;
-	sdl_blit_tex(item.getTextTexture(), &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), item.isOverlay());
+	sdl_blit_tex(ctx, item.getTextTexture(), &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), item.isOverlay());
 }
 
 /*****************************************************************************/
-static void sdl_blit_anim_array(const SdlItem & item, const std::vector<std::shared_ptr<SiAnim>> & animArray)
+static void sdl_blit_anim_array(SdlContext & ctx, const SdlItem & item, const std::vector<std::shared_ptr<SiAnim>> & animArray)
 {
 	int max_width = 0;
 	int max_height = 0;
@@ -786,48 +765,48 @@ static void sdl_blit_anim_array(const SdlItem & item, const std::vector<std::sha
 		rect.w = anim->getWidth();
 		rect.h = anim->getHeight();
 
-		sdl_blit_anim(*anim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), item.isAnimLoop(), item.isOverlay(),
+		sdl_blit_anim(ctx, *anim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), item.isAnimLoop(), item.isOverlay(),
 				item.getAnimStartTick());
 	}
 }
 
 /*****************************************************************************/
-int sdl_blit_item(SdlItem & item)
+int sdl_blit_item(SdlContext & ctx, SdlItem & item)
 {
-	sdl_blit_anim_array(item, item.getAnim());
-	sdl_blit_anim_array(item, item.getAnimClick());
-	sdl_blit_anim_array(item, item.getAnimOver());
+	sdl_blit_anim_array(ctx, item, item.getAnim());
+	sdl_blit_anim_array(ctx, item, item.getAnimClick());
+	sdl_blit_anim_array(ctx, item, item.getAnimOver());
 
-	sdl_print_item(item);
+	sdl_print_item(ctx, item);
 
 	return 0;
 }
 
 /*****************************************************************************/
-void sdl_blit_item_list(std::vector<SdlItem> & itemArray)
+void sdl_blit_item_list(SdlContext & ctx, std::vector<SdlItem> & itemArray)
 {
 	for (auto && item : itemArray)
 	{
-		sdl_blit_item(item);
+		sdl_blit_item(ctx, item);
 	}
 }
 
 /*****************************************************************************/
-bool sdl_keyboard_manager(SDL_Event * event)
+bool sdl_keyboard_manager(SdlContext & ctx, SDL_Event * event)
 {
 	switch (event->type)
 	{
 	case SDL_TEXTINPUT:
-		if (focusedItem != nullptr)
+		if (ctx.focusedItem != nullptr)
 		{
-			focusedItem->addToText(std::string(event->text.text));
+			ctx.focusedItem->addToText(std::string(event->text.text));
 			return true;
 		}
 		break;
 	case SDL_KEYUP:
 		if (event->key.repeat == 0)
 		{
-			for (auto && key : keyCbArray)
+			for (auto && key : ctx.keyCbArray)
 			{
 				if (event->key.keysym.scancode == key.getCode())
 				{
@@ -840,20 +819,20 @@ bool sdl_keyboard_manager(SDL_Event * event)
 		}
 		break;
 	case SDL_KEYDOWN:
-		if (focusedItem != nullptr)
+		if (ctx.focusedItem != nullptr)
 		{
 			if (event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_KP_ENTER)
 			{
-				if (event->key.repeat == 0 && bool(focusedItem->getEditCb()) == true)
+				if (event->key.repeat == 0 && bool(ctx.focusedItem->getEditCb()) == true)
 				{
-					focusedItem->getEditCb()(focusedItem->getText());
+					ctx.focusedItem->getEditCb()(ctx.focusedItem->getText());
 				}
 				return true;
 			}
 
 			if (event->key.keysym.sym == SDLK_BACKSPACE || event->key.keysym.sym == SDLK_DELETE)
 			{
-				focusedItem->removeFromText(1);
+				ctx.focusedItem->removeFromText(1);
 				return true;
 			}
 
@@ -864,7 +843,7 @@ bool sdl_keyboard_manager(SDL_Event * event)
 
 		if (event->key.repeat == 0)
 		{
-			for (auto && key : keyCbArray)
+			for (auto && key : ctx.keyCbArray)
 			{
 				if (event->key.keysym.scancode == key.getCode())
 				{
@@ -884,142 +863,142 @@ bool sdl_keyboard_manager(SDL_Event * event)
 }
 
 /*****************************************************************************/
-void sdl_blit_to_screen()
+void sdl_blit_to_screen(SdlContext & ctx)
 {
-	SDL_RenderPresent(renderer);
+	SDL_RenderPresent(ctx.renderer);
 }
 
 /*****************************************************************************/
-void sdl_set_virtual_x(int x)
+void sdl_set_virtual_x(SdlContext & ctx, int x)
 {
-	old_vx = current_vx;
-	if (x != virtual_x)
+	ctx.old_vx = ctx.current_vx;
+	if (x != ctx.virtual_x)
 	{
-		virtual_x = x;
-		virtual_tick = globalTick;
+		ctx.virtual_x = x;
+		ctx.virtual_tick = ctx.globalTick;
 	}
 }
 
 /*****************************************************************************/
-void sdl_set_virtual_y(int y)
+void sdl_set_virtual_y(SdlContext & ctx, int y)
 {
-	old_vy = current_vy;
-	if (y != virtual_y)
+	ctx.old_vy = ctx.current_vy;
+	if (y != ctx.virtual_y)
 	{
-		virtual_y = y;
-		virtual_tick = globalTick;
+		ctx.virtual_y = y;
+		ctx.virtual_tick = ctx.globalTick;
 	}
 }
 
 /*****************************************************************************/
-void sdl_set_virtual_z(double z)
+void sdl_set_virtual_z(SdlContext & ctx, double z)
 {
-	if (z != virtual_z)
+	if (z != ctx.virtual_z)
 	{
-		old_vz = currentVz;
-		virtual_z = z;
-		virtual_tick = globalTick;
+		ctx.old_vz = ctx.currentVz;
+		ctx.virtual_z = z;
+		ctx.virtual_tick = ctx.globalTick;
 	}
 }
 
 /*****************************************************************************/
-int sdl_get_virtual_x()
+int sdl_get_virtual_x(SdlContext & ctx)
 {
-	return virtual_x;
+	return ctx.virtual_x;
 }
 
 /*****************************************************************************/
-int sdl_get_virtual_y()
+int sdl_get_virtual_y(SdlContext & ctx)
 {
-	return virtual_y;
+	return ctx.virtual_y;
 }
 
 /*****************************************************************************/
-double sdl_get_virtual_z()
+double sdl_get_virtual_z(SdlContext & ctx)
 {
-	return virtual_z;
+	return ctx.virtual_z;
 }
 
 /*****************************************************************************/
-void sdl_force_virtual_x(int x)
+void sdl_force_virtual_x(SdlContext & ctx, int x)
 {
-	virtual_x = x;
-	current_vx = x;
-	old_vx = x;
+	ctx.virtual_x = x;
+	ctx.current_vx = x;
+	ctx.old_vx = x;
 }
 
 /*****************************************************************************/
-void sdl_force_virtual_y(int y)
+void sdl_force_virtual_y(SdlContext & ctx, int y)
 {
-	virtual_y = y;
-	current_vy = y;
-	old_vy = y;
+	ctx.virtual_y = y;
+	ctx.current_vy = y;
+	ctx.old_vy = y;
 }
 
 /*****************************************************************************/
-void sdl_force_virtual_z(double z)
+void sdl_force_virtual_z(SdlContext & ctx, double z)
 {
-	virtual_z = z;
-	currentVz = z;
-	old_vz = z;
+	ctx.virtual_z = z;
+	ctx.currentVz = z;
+	ctx.old_vz = z;
 }
 
 /*****************************************************************************/
-void sdl_add_down_key_cb(const SDL_Scancode code, const std::function<void()> & downCb)
+void sdl_add_down_key_cb(SdlContext & ctx, const SDL_Scancode code, const std::function<void()> & downCb)
 {
 	struct SiKeyCallback key;
 
 	key.setCode(code);
 	key.setDownCallBack(downCb);
 
-	keyCbArray.push_back(key);
+	ctx.keyCbArray.push_back(key);
 }
 
 /*****************************************************************************/
-void sdl_add_up_key_cb(const SDL_Scancode code, const std::function<void()> & upCb)
+void sdl_add_up_key_cb(SdlContext & ctx, const SDL_Scancode code, const std::function<void()> & upCb)
 {
 	struct SiKeyCallback key;
 
 	key.setCode(code);
 	key.setUpCallBack(upCb);
 
-	keyCbArray.push_back(key);
+	ctx.keyCbArray.push_back(key);
 }
 
 /*****************************************************************************/
-void sdl_clean_key_cb()
+void sdl_clean_key_cb(SdlContext & ctx)
 {
-	keyCbArray.clear();
+	ctx.keyCbArray.clear();
 }
 
 /*****************************************************************************/
-void sdl_add_mousecb(Uint32 eventType, std::function<void()> callBack)
+void sdl_add_mousecb(SdlContext & ctx, Uint32 eventType, std::function<void()> callBack)
 {
 	SiMouseEvent mouseEvent;
 	mouseEvent.setEventType(eventType);
 	mouseEvent.setCallBack(callBack);
 
-	globalMouseEventArray.push_back(mouseEvent);
+	ctx.globalMouseEventArray.push_back(mouseEvent);
 }
 
 /*****************************************************************************/
-void sdl_free_mousecb()
+void sdl_free_mousecb(SdlContext & ctx)
 {
-	globalMouseEventArray.clear();
+	ctx.globalMouseEventArray.clear();
 }
 
 /*****************************************************************************/
-Uint32 sdl_get_global_time()
+Uint32 sdl_get_global_time(SdlContext & ctx)
 {
-	return globalTick;
+	return ctx.globalTick;
 }
 
 /*****************************************************************************/
-std::unique_ptr<SiAnim> sdl_get_minimal_anim()
+std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx)
 {
 	auto def_anim = std::make_unique<SiAnim>();
 
-	def_anim->pushTexture(SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, 1, 1));
+	def_anim->pushTexture(SDL_CreateTexture(ctx.renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, 1, 1));
 	def_anim->setWidth(1);
 	def_anim->setHeight(1);
 	def_anim->pushDelay(0U);
@@ -1029,20 +1008,20 @@ std::unique_ptr<SiAnim> sdl_get_minimal_anim()
 }
 
 /*****************************************************************************/
-void sdl_set_background_color(int R, int G, int B, int A)
+void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A)
 {
-	SDL_SetRenderDrawColor(renderer, R, G, B, A);
+	SDL_SetRenderDrawColor(ctx.renderer, R, G, B, A);
 }
 
 /*****************************************************************************/
-void sdl_get_output_size(int * width, int * height)
+void sdl_get_output_size(SdlContext & ctx, int * width, int * height)
 {
-	SDL_GetRendererOutputSize(renderer, width, height);
+	SDL_GetRendererOutputSize(ctx.renderer, width, height);
 }
 
 /*****************************************************************************/
-void sdl_clear()
+void sdl_clear(SdlContext & ctx)
 {
-	SDL_RenderClear(renderer);
+	SDL_RenderClear(ctx.renderer);
 }
 
