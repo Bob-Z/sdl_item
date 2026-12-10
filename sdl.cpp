@@ -126,6 +126,7 @@ void sdl_init(const std::string & title, const bool vsync)
 
 	SDL_RenderSetLogicalSize(renderer, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H);
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+	SDL_StartTextInput();
 }
 
 /*****************************************************************************/
@@ -783,10 +784,15 @@ void sdl_blit_item_list(std::vector<SdlItem> & itemArray)
 /*****************************************************************************/
 bool sdl_keyboard_manager(SDL_Event * event)
 {
-	const Uint8 *keystate = nullptr;
-
 	switch (event->type)
 	{
+	case SDL_TEXTINPUT:
+		if (focusedItem != nullptr)
+		{
+			focusedItem->addToText(std::string(event->text.text));
+			return true;
+		}
+		break;
 	case SDL_KEYUP:
 		if (event->key.repeat == 0)
 		{
@@ -803,52 +809,40 @@ bool sdl_keyboard_manager(SDL_Event * event)
 		}
 		break;
 	case SDL_KEYDOWN:
+		if (focusedItem != nullptr)
+		{
+			if (event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_KP_ENTER)
+			{
+				if (event->key.repeat == 0 && bool(focusedItem->getEditCb()) == true)
+				{
+					focusedItem->getEditCb()(focusedItem->getText());
+				}
+				return true;
+			}
+
+			if (event->key.keysym.sym == SDLK_BACKSPACE || event->key.keysym.sym == SDLK_DELETE)
+			{
+				focusedItem->removeFromText(1);
+				return true;
+			}
+
+			// Swallow other key presses while an editable item is focused so
+			// global shortcuts do not trigger while typing.
+			return true;
+		}
+
 		if (event->key.repeat == 0)
 		{
-			if (focusedItem == nullptr)
+			for (auto && key : keyCbArray)
 			{
-				for (auto && key : keyCbArray)
+				if (event->key.keysym.scancode == key.getCode())
 				{
-					if (event->key.keysym.scancode == key.getCode())
+					if (bool(key.getDownCallBack()) == true)
 					{
-						if (bool(key.getDownCallBack()) == true)
-						{
-							key.getDownCallBack()();
-						}
+						key.getDownCallBack()();
 					}
 				}
 			}
-		}
-		else if (focusedItem != nullptr)
-		{
-			// Keys are used to enter text. Auto-repeat events can arrive after
-			// a screen change removed the focused editable item, so never
-			// dereference it without checking.
-			if (event->key.keysym.sym == SDLK_RETURN)
-			{
-				focusedItem->getEditCb()(focusedItem->getText());
-			}
-
-			if (event->key.keysym.sym == SDLK_DELETE || event->key.keysym.sym == SDLK_BACKSPACE)
-			{
-				focusedItem->removeFromText(1);
-			}
-
-			if (event->key.keysym.sym >= SDLK_SPACE && event->key.keysym.sym < SDLK_DELETE)
-			{
-				// Upper case
-				keystate = SDL_GetKeyboardState(nullptr);
-				if ((keystate[SDLK_RSHIFT] || keystate[SDLK_LSHIFT]) && (event->key.keysym.sym >= SDLK_a && event->key.keysym.sym <= SDLK_z))
-				{
-					event->key.keysym.sym = (SDL_Keycode) (event->key.keysym.sym - 32);
-				}
-
-				char keyString[2];
-				keyString[0] = (char) (event->key.keysym.sym);
-				keyString[1] = 0;
-				focusedItem->addToText(std::string(keyString));
-			}
-			return true;
 		}
 		break;
 	default:

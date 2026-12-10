@@ -478,7 +478,18 @@ void SdlItem::removeFromText(const int quantity)
 		return;
 	}
 
-	const std::size_t removeCount = static_cast<std::size_t>(quantity);
+	std::size_t removeCount = static_cast<std::size_t>(quantity);
+	if (removeCount == 1)
+	{
+		// Remove one UTF-8 code point from the end.
+		std::size_t pos = m_text.size() - 1;
+		while (pos > 0 && (static_cast<unsigned char>(m_text[pos]) & 0xC0U) == 0x80U)
+		{
+			--pos;
+		}
+		removeCount = m_text.size() - pos;
+	}
+
 	if (removeCount >= m_text.size())
 	{
 		m_text.clear();
