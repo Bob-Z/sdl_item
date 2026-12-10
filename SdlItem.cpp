@@ -25,7 +25,7 @@ SdlItem::SdlItem() :
 		m_rect(
 		{ -1, -1, 0, 0 }), m_animStartTick(0U), m_flip(SDL_FLIP_NONE), m_angle(0.0), m_zoomX(1.0), m_zoomY(1.0), m_user1(0), m_user2(0), m_overlay(false), m_animArray(), m_animOver(), m_defaultAnimOver(), m_animClick(), m_defaultAnimClick(), m_layout(
 				Layout::TOP_LEFT), m_animLoop(true), m_clicked(false), m_clickLeftCb(), m_clickRightCb(), m_doubleClickLeftCb(), m_doubleClickRightCb(), m_wheelUpCb(), m_wheelDownCb(), m_overCb(), m_text(), m_backGroudColor(
-				0U), m_font(nullptr), m_textTexture(nullptr), m_editable(false), m_editCb(), m_userPtr(nullptr), m_userString()
+				0U), m_font(nullptr), m_textTexture(nullptr), m_bgAnim(nullptr), m_bgColor(0U), m_bgW(0), m_bgH(0), m_editable(false), m_editCb(), m_userPtr(nullptr), m_userString()
 {
 }
 
@@ -59,6 +59,10 @@ SdlItem::SdlItem(const SdlItem& other) :
 		m_backGroudColor(other.m_backGroudColor),
 		m_font(other.m_font),
 		m_textTexture(nullptr),
+		m_bgAnim(nullptr),
+		m_bgColor(0U),
+		m_bgW(0),
+		m_bgH(0),
 		m_editable(other.m_editable),
 		m_editCb(other.m_editCb),
 		m_userPtr(other.m_userPtr),
@@ -103,6 +107,10 @@ SdlItem& SdlItem::operator=(const SdlItem& other)
 	m_backGroudColor = other.m_backGroudColor;
 	m_font = other.m_font;
 	m_textTexture.reset();
+	m_bgAnim.reset();
+	m_bgColor = 0U;
+	m_bgW = 0;
+	m_bgH = 0;
 	m_editable = other.m_editable;
 	m_editCb = other.m_editCb;
 	m_userPtr = other.m_userPtr;

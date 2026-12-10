@@ -771,10 +771,16 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 		}
 		else
 		{
-			auto bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
-			if (bgAnim != nullptr)
+			if (item.m_bgAnim == nullptr || item.m_bgColor != item.getBackGroudColor() || item.m_bgW != rect.w || item.m_bgH != rect.h)
 			{
-				sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+				item.m_bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
+				item.m_bgColor = item.getBackGroudColor();
+				item.m_bgW = rect.w;
+				item.m_bgH = rect.h;
+			}
+			if (item.m_bgAnim != nullptr)
+			{
+				sdl_blit_anim(ctx, *item.m_bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
 			}
 		}
 	}

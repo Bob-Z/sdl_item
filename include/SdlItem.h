@@ -32,6 +32,7 @@ class SiAnim;
 
 class SdlItem
 {
+	friend void sdl_print_item(struct SdlContext & ctx, SdlItem & item);
 public:
 	enum class Layout
 	{
@@ -185,6 +186,10 @@ private:
 	Uint32 m_backGroudColor;	// Background color RGBA
 	TTF_Font * m_font;
 	SdlTexturePtr m_textTexture;
+	std::shared_ptr<SiAnim> m_bgAnim;
+	Uint32 m_bgColor = 0U;
+	int m_bgW = 0;
+	int m_bgH = 0;
 	bool m_editable;
 	std::function<void(std::string)> m_editCb;
 
