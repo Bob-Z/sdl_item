@@ -47,14 +47,7 @@ std::unique_ptr<SiAnim> anim_load(SdlContext & ctx, const std::string & filePath
 
 	if (ret != nullptr)
 	{
-		Uint32 totalDuration = 0U;
-
-		for (auto && delay : ret->getDelayArray())
-		{
-			totalDuration += delay;
-		}
-
-		ret->setTotalDuration(totalDuration);
+		ret->normalize();
 	}
 
 	return ret;
