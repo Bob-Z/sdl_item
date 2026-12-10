@@ -152,9 +152,13 @@ std::unique_ptr<SiAnim> libav_load(const std::string & filePath)
 							SDL_CreateTexture(sdl_get_renderer(), SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, codexCtx->width, codexCtx->height));
 
 					// Copy decoded bits to render texture
-					if (SDL_UpdateTexture(anim->getTexture(i)->getTexture(), nullptr, frameRgba->data[0], frameRgba->linesize[0]) < 0)
+					auto texture = anim->getTexture(i);
+					if (texture && texture->getTexture())
 					{
-						//SDL_UpdateTexture error
+						if (SDL_UpdateTexture(texture->getTexture(), nullptr, frameRgba->data[0], frameRgba->linesize[0]) < 0)
+						{
+							//SDL_UpdateTexture error
+						}
 					}
 					i++;
 				}

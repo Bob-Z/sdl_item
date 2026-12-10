@@ -621,14 +621,19 @@ int sdl_blit_anim(const SiAnim & anim, SDL_Rect * rect, const double angle, cons
 	int current_frame = get_current_frame(anim, isLoop, animStartTick);
 
 	// A malformed animation can have more delays than textures; never index
-	// past the texture array (SiAnim::getTexture() would read a bogus
-	// shared_ptr and crash).
+	// past the texture array.
 	if ((current_frame < 0) || (current_frame >= anim.getFrameQty()))
 	{
 		return -1;
 	}
 
-	sdl_blit_tex(anim.getTexture(current_frame)->getTexture(), rect, angle, zoomX, zoomY, isFlip, isOverlay);
+	auto texture = anim.getTexture(current_frame);
+	if (!texture || !texture->getTexture())
+	{
+		return -1;
+	}
+
+	sdl_blit_tex(texture->getTexture(), rect, angle, zoomX, zoomY, isFlip, isOverlay);
 
 	return 0;
 }

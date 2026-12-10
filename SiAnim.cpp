@@ -66,12 +66,20 @@ void SiAnim::pushTexture(SDL_Texture* texture)
 {
 	m_textureArray.push_back(std::make_shared<SiTexture>(texture));
 
+	if (texture == nullptr)
+	{
+		return;
+	}
+
 	Uint32 format = 0;
 	int access = 0;
 	int width = 0;
 	int height = 0;
 
-	SDL_QueryTexture(texture, &format, &access, &width, &height);
+	if (SDL_QueryTexture(texture, &format, &access, &width, &height) != 0)
+	{
+		return;
+	}
 
 	if (m_width < width)
 	{
@@ -86,6 +94,10 @@ void SiAnim::pushTexture(SDL_Texture* texture)
 /*****************************************************************************/
 std::shared_ptr<SiTexture> SiAnim::getTexture(const int index) const
 {
+	if (index < 0 || index >= static_cast<int>(m_textureArray.size()))
+	{
+		return nullptr;
+	}
 	return m_textureArray[index];
 }
 
