@@ -45,6 +45,19 @@ SDL_Renderer * sdl_get_renderer(SdlContext & ctx)
 //You must SDL_LockSurface(surface); then SDL_UnlockSurface(surface); before calling this function
 void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint32 B, Uint32 A)
 {
+	if (surface == nullptr || surface->pixels == nullptr || surface->format == nullptr)
+	{
+		return;
+	}
+	if (x < 0 || y < 0 || x >= surface->w || y >= surface->h)
+	{
+		return;
+	}
+	if (surface->format->BytesPerPixel != 4)
+	{
+		return;
+	}
+
 	Uint32 color = (A << 24) + (R << 16) + (G << 8) + (B);
 	Uint8 *target_pixel = static_cast<Uint8*>(surface->pixels) + y * surface->pitch + x * surface->format->BytesPerPixel;
 	*reinterpret_cast<Uint32*>(target_pixel) = color;
@@ -54,6 +67,19 @@ void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint3
 //You must SDL_LockSurface(surface); then SDL_UnlockSurface(surface); before calling this function
 Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y)
 {
+	if (surface == nullptr || surface->pixels == nullptr || surface->format == nullptr)
+	{
+		return 0;
+	}
+	if (x < 0 || y < 0 || x >= surface->w || y >= surface->h)
+	{
+		return 0;
+	}
+	if (surface->format->BytesPerPixel != 4)
+	{
+		return 0;
+	}
+
 	Uint8 *target_pixel = static_cast<Uint8*>(surface->pixels) + y * surface->pitch + x * surface->format->BytesPerPixel;
 	return *reinterpret_cast<Uint32*>(target_pixel);
 }
@@ -148,10 +174,23 @@ void sdl_init_screen(SdlContext & ctx)
 /*****************************************************************************/
 static void get_virtual(SdlContext & ctx, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
 {
-	SDL_GetRendererOutputSize(ctx.renderer, &width_px, &height_px);
+	width_px = 0;
+	height_px = 0;
 
-	virtual_x_px = (width_px / ctx.currentVz / 2) - ctx.current_vx;
-	virtual_y_px = (height_px / ctx.currentVz / 2) - ctx.current_vy;
+	if (ctx.renderer != nullptr)
+	{
+		SDL_GetRendererOutputSize(ctx.renderer, &width_px, &height_px);
+	}
+
+	if (ctx.currentVz == 0.0)
+	{
+		virtual_x_px = -ctx.current_vx;
+		virtual_y_px = -ctx.current_vy;
+		return;
+	}
+
+	virtual_x_px = static_cast<int>((static_cast<double>(width_px) / ctx.currentVz / 2.0) - ctx.current_vx);
+	virtual_y_px = static_cast<int>((static_cast<double>(height_px) / ctx.currentVz / 2.0) - ctx.current_vy);
 }
 
 /*****************************************************************************/
@@ -523,7 +562,7 @@ void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double a
 	int width_px = 0;
 	int height_px = 0;
 
-	if (tex == nullptr)
+	if (tex == nullptr || rect == nullptr || ctx.renderer == nullptr)
 	{
 		return;
 	}
@@ -563,13 +602,7 @@ void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double a
 		return;
 	}
 
-	if (tex != nullptr)
-	{
-		if (SDL_RenderCopyEx(ctx.renderer, tex, nullptr, &r, angle, nullptr, (SDL_RendererFlip) flip) < 0)
-		{
-			//Error
-		}
-	}
+	SDL_RenderCopyEx(ctx.renderer, tex, nullptr, &r, angle, nullptr, (SDL_RendererFlip) flip);
 }
 
 /*****************************************************************************/
@@ -652,12 +685,24 @@ int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const 
 /*****************************************************************************/
 void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int *h)
 {
-	SDL_Rect r =
-	{ 0, 0, 0, 0 };
+	if (w == nullptr || h == nullptr)
+	{
+		return;
+	}
 
-	TTF_SizeText(font, text.c_str(), &r.w, &r.h);
-	*w = r.w;
-	*h = r.h;
+	*w = 0;
+	*h = 0;
+
+	if (font == nullptr)
+	{
+		return;
+	}
+
+	if (TTF_SizeText(font, text.c_str(), w, h) != 0)
+	{
+		*w = 0;
+		*h = 0;
+	}
 }
 
 /*****************************************************************************/
@@ -675,10 +720,14 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 
 	int textWidth = 0;
 	int textHeight = 0;
+	sdl_get_string_size(item.getFont(), item.getText(), &textWidth, &textHeight);
+	if (textWidth <= 0 || textHeight <= 0)
+	{
+		return;
+	}
+
 	int backgroundWidth = item.getRect().w;
 	int backgroundHeight = item.getRect().h;
-
-	TTF_SizeText(item.getFont(), item.getText().c_str(), &textWidth, &textHeight);
 
 	if (backgroundWidth < textWidth)
 	{
@@ -701,7 +750,10 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 		rect.w = backgroundWidth;
 		rect.h = backgroundHeight;
 		auto bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
-		sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+		if (bgAnim != nullptr)
+		{
+			sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+		}
 	}
 
 	if (item.getTextTexture() == nullptr)
@@ -712,8 +764,12 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 		SDL_Surface * surf = TTF_RenderText_Blended(item.getFont(), item.getText().c_str(), fg);
 		if (surf != nullptr)
 		{
-			item.setTextTexture(SDL_CreateTextureFromSurface(ctx.renderer, surf));
+			SDL_Texture * texture = SDL_CreateTextureFromSurface(ctx.renderer, surf);
 			SDL_FreeSurface(surf);
+			if (texture != nullptr)
+			{
+				item.setTextTexture(texture);
+			}
 		}
 	}
 
@@ -732,6 +788,10 @@ static void sdl_blit_anim_array(SdlContext & ctx, const SdlItem & item, const st
 	{
 		for (auto && anim : animArray)
 		{
+			if (anim == nullptr)
+			{
+				continue;
+			}
 			if (anim->getWidth() > max_width)
 			{
 				max_width = anim->getWidth();
@@ -748,6 +808,10 @@ static void sdl_blit_anim_array(SdlContext & ctx, const SdlItem & item, const st
 
 	for (const auto & anim : animArray)
 	{
+		if (anim == nullptr)
+		{
+			continue;
+		}
 		switch (item.getLayout())
 		{
 		case SdlItem::Layout::CENTER:
@@ -865,6 +929,10 @@ bool sdl_keyboard_manager(SdlContext & ctx, SDL_Event * event)
 /*****************************************************************************/
 void sdl_blit_to_screen(SdlContext & ctx)
 {
+	if (ctx.renderer == nullptr)
+	{
+		return;
+	}
 	SDL_RenderPresent(ctx.renderer);
 }
 
@@ -998,7 +1066,13 @@ std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx)
 {
 	auto def_anim = std::make_unique<SiAnim>();
 
-	def_anim->pushTexture(SDL_CreateTexture(ctx.renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, 1, 1));
+	SDL_Texture * tex = nullptr;
+	if (ctx.renderer != nullptr)
+	{
+		tex = SDL_CreateTexture(ctx.renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, 1, 1);
+	}
+
+	def_anim->pushTexture(tex);
 	def_anim->setWidth(1);
 	def_anim->setHeight(1);
 	def_anim->pushDelay(0U);
@@ -1010,18 +1084,36 @@ std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx)
 /*****************************************************************************/
 void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A)
 {
+	if (ctx.renderer == nullptr)
+	{
+		return;
+	}
 	SDL_SetRenderDrawColor(ctx.renderer, R, G, B, A);
 }
 
 /*****************************************************************************/
 void sdl_get_output_size(SdlContext & ctx, int * width, int * height)
 {
+	if (width == nullptr || height == nullptr)
+	{
+		return;
+	}
+	*width = 0;
+	*height = 0;
+	if (ctx.renderer == nullptr)
+	{
+		return;
+	}
 	SDL_GetRendererOutputSize(ctx.renderer, width, height);
 }
 
 /*****************************************************************************/
 void sdl_clear(SdlContext & ctx)
 {
+	if (ctx.renderer == nullptr)
+	{
+		return;
+	}
 	SDL_RenderClear(ctx.renderer);
 }
 

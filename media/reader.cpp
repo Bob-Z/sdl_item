@@ -71,17 +71,36 @@ std::unique_ptr<SiAnim> anim_create_color(SdlContext & ctx, int width, int heigh
 	anim->setHeight(height);
 	anim->pushDelay(0U);
 
-	SDL_Surface* surf = SDL_CreateRGBSurface(0, width, height, 32, 0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff);
-
-	Uint32 * to_fill = (Uint32*) (surf->pixels);
-	for (int i = 0; i < width * height; i++)
+	if (width <= 0 || height <= 0)
 	{
-		to_fill[i] = color;
+		anim->setTotalDuration(0U);
+		return anim;
 	}
 
-	anim->pushTexture(SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf));
+	SDL_Surface* surf = SDL_CreateRGBSurface(0, width, height, 32, 0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff);
+	if (surf == nullptr)
+	{
+		anim->setTotalDuration(0U);
+		return anim;
+	}
 
+	Uint32 * to_fill = static_cast<Uint32*>(surf->pixels);
+	if (to_fill != nullptr)
+	{
+		for (int i = 0; i < width * height; i++)
+		{
+			to_fill[i] = color;
+		}
+	}
+
+	SDL_Texture * texture = SDL_CreateTextureFromSurface(sdl_get_renderer(ctx), surf);
 	SDL_FreeSurface(surf);
 
+	if (texture != nullptr)
+	{
+		anim->pushTexture(texture);
+	}
+
+	anim->setTotalDuration(0U);
 	return anim;
 }
