@@ -76,7 +76,7 @@ struct SdlContext
 	Uint32 virtual_tick = 0;
 	int mouseX = 0;
 	int mouseY = 0;
-	bool isAppHasFocus = false;
+	bool isAppHasFocus = true;
 	Uint32 globalTick = 0;
 
 	std::vector<SiKeyCallback> keyCbArray;

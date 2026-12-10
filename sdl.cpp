@@ -255,12 +255,6 @@ void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray)
 /*****************************************************************************/
 bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray, bool isOverlay, Uint32 & timeStamp)
 {
-	int mx = 0;
-	int my = 0;
-	int zoomedX = 0;
-	int zoomedY = 0;
-	int zoomedW = 0;
-	int zoomedH = 0;
 	ctx.focusedItem = nullptr;
 
 	int vx = 0;
@@ -273,12 +267,20 @@ bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArr
 
 	for (auto && item : itemArray)
 	{
-		if (item->isOverlay() == true)
+		if (item->isOverlay() != isOverlay)
 		{
-			if (isOverlay == false)
-			{
-				continue;
-			}
+			continue;
+		}
+
+		int mx = 0;
+		int my = 0;
+		int zoomedX = 0;
+		int zoomedY = 0;
+		int zoomedW = 0;
+		int zoomedH = 0;
+
+		if (isOverlay == true)
+		{
 			mx = ctx.mouseX;
 			my = ctx.mouseY;
 			zoomedX = item->getRect().x;
@@ -288,25 +290,17 @@ bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArr
 		}
 		else
 		{
-			if (isOverlay == true)
-			{
-				continue;
-			}
-			mx = ctx.mouseX - (vx * ctx.currentVz);
-			my = ctx.mouseY - (vy * ctx.currentVz);
-			zoomedX = item->getRect().x * ctx.currentVz;
-			zoomedY = item->getRect().y * ctx.currentVz;
-			zoomedW = item->getRect().w * ctx.currentVz;
-			zoomedH = item->getRect().h * ctx.currentVz;
+			mx = ctx.mouseX - static_cast<int>(vx * ctx.currentVz);
+			my = ctx.mouseY - static_cast<int>(vy * ctx.currentVz);
+			zoomedX = static_cast<int>(item->getRect().x * ctx.currentVz);
+			zoomedY = static_cast<int>(item->getRect().y * ctx.currentVz);
+			zoomedW = static_cast<int>(item->getRect().w * ctx.currentVz);
+			zoomedH = static_cast<int>(item->getRect().h * ctx.currentVz);
 		}
 
 		// Manage event related to mouse position
 		if ((zoomedX <= mx) && (mx < (zoomedX + zoomedW)) && (zoomedY <= my) && (my < (zoomedY + zoomedH)))
 		{
-			if ((item->isOverlay() == true) && (isOverlay == true))
-			{
-				itemFound = true;
-			}
 			itemFound = true;
 
 			switch (event->type)
@@ -387,9 +381,11 @@ bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArra
 		switch (event->window.event)
 		{
 		case SDL_WINDOWEVENT_ENTER:
+		case SDL_WINDOWEVENT_FOCUS_GAINED:
 			ctx.isAppHasFocus = true;
 			break;
 		case SDL_WINDOWEVENT_LEAVE:
+		case SDL_WINDOWEVENT_FOCUS_LOST:
 			ctx.isAppHasFocus = false;
 			break;
 		default:
@@ -553,51 +549,57 @@ void sdl_loop_manager(SdlContext & ctx)
 /******************************************************************************
  flip is one of SDL_FLIP_NONE, SDL_FLIP_HORIZONTAL, SDL_FLIP_VERTICAL
  *****************************************************************************/
-void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_x, double zoom_y, int flip, int overlay)
+static bool sdl_compute_render_rect(SdlContext & ctx, const SDL_Rect & rect, double zoom_x, double zoom_y, int overlay, SDL_Rect & out)
 {
-	SDL_Rect r =
-	{ 0, 0, 0, 0 };
 	int vx = 0;
 	int vy = 0;
 	int width_px = 0;
 	int height_px = 0;
+
+	get_virtual(ctx, vx, vy, width_px, height_px);
+
+	if (overlay == 1)
+	{
+		out.x = rect.x;
+		out.y = rect.y;
+	}
+	else
+	{
+		out.x = rect.x + vx;
+		out.y = rect.y + vy;
+	}
+
+	out.w = static_cast<int>(rect.w * zoom_x);
+	out.h = static_cast<int>(rect.h * zoom_y);
+
+	if (overlay == 0)
+	{
+		// Virtual zoom
+		out.x = static_cast<int>(ceil(static_cast<double>(out.x) * ctx.currentVz));
+		out.y = static_cast<int>(ceil(static_cast<double>(out.y) * ctx.currentVz));
+		out.w = static_cast<int>(ceil(static_cast<double>(out.w) * ctx.currentVz));
+		out.h = static_cast<int>(ceil(static_cast<double>(out.h) * ctx.currentVz));
+	}
+
+	// Crop
+	if ((out.x > width_px) || ((out.x + out.w) < 0) || (out.y > height_px) || ((out.y + out.h) < 0))
+	{
+		return false;
+	}
+
+	return true;
+}
+
+void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoom_x, double zoom_y, int flip, int overlay)
+{
+	SDL_Rect r = { 0, 0, 0, 0 };
 
 	if (tex == nullptr || rect == nullptr || ctx.renderer == nullptr)
 	{
 		return;
 	}
 
-	get_virtual(ctx, vx, vy, width_px, height_px);
-
-	if (overlay == 1)
-	{
-		r.x = rect->x;
-		r.y = rect->y;
-	}
-	else
-	{
-		r.x = rect->x + vx;
-		r.y = rect->y + vy;
-	}
-
-	r.w = rect->w;
-	r.h = rect->h;
-
-	// Sprite zoom
-	r.w *= zoom_x;
-	r.h *= zoom_y;
-
-	if (overlay == 0)
-	{
-		// Virtual zoom
-		r.x = ceil((double) r.x * ctx.currentVz);
-		r.y = ceil((double) r.y * ctx.currentVz);
-		r.w = ceil((double) r.w * ctx.currentVz);
-		r.h = ceil((double) r.h * ctx.currentVz);
-	}
-
-	// Crop
-	if ((r.x > width_px) || ((r.x + r.w) < 0) || (r.y > height_px) || ((r.y + r.h) < 0))
+	if (sdl_compute_render_rect(ctx, *rect, zoom_x, zoom_y, overlay, r) == false)
 	{
 		return;
 	}
@@ -749,10 +751,29 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 	{
 		rect.w = backgroundWidth;
 		rect.h = backgroundHeight;
-		auto bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
-		if (bgAnim != nullptr)
+		if (item.getAngle() == 0.0 && item.getFlip() == SDL_FLIP_NONE && ctx.renderer != nullptr)
 		{
-			sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+			SDL_Rect r = { 0, 0, 0, 0 };
+			if (sdl_compute_render_rect(ctx, rect, item.getZoomX(), item.getZoomY(), item.isOverlay(), r) == true)
+			{
+				const Uint32 c = item.getBackGroudColor();
+				Uint8 prevR = 0;
+				Uint8 prevG = 0;
+				Uint8 prevB = 0;
+				Uint8 prevA = 0;
+				SDL_GetRenderDrawColor(ctx.renderer, &prevR, &prevG, &prevB, &prevA);
+				SDL_SetRenderDrawColor(ctx.renderer, (c >> 24) & 0xff, (c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff);
+				SDL_RenderFillRect(ctx.renderer, &r);
+				SDL_SetRenderDrawColor(ctx.renderer, prevR, prevG, prevB, prevA);
+			}
+		}
+		else
+		{
+			auto bgAnim = anim_create_color(ctx, rect.w, rect.h, item.getBackGroudColor());
+			if (bgAnim != nullptr)
+			{
+				sdl_blit_anim(ctx, *bgAnim, &rect, item.getAngle(), item.getZoomX(), item.getZoomY(), item.getFlip(), false, item.isOverlay(), 0);
+			}
 		}
 	}
 
