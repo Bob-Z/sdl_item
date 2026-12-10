@@ -57,6 +57,12 @@ using ItemArray = std::vector<std::unique_ptr<SdlItem>>;
 #define MOUSE_WHEEL_UP		3
 #define MOUSE_WHEEL_DOWN	4
 
+struct SdlSize
+{
+	int w = 0;
+	int h = 0;
+};
+
 // SDL runtime state. Owns the window/renderer and input/camera/animation state
 // for one UI context. Initialize with sdl_init() and release with sdl_cleanup().
 // The caller owns the SdlContext object; do not destroy SDL resources manually.
@@ -106,7 +112,7 @@ void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double a
 int sdl_anim_frame(const SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 animStartTick);
 int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
 		const bool isOverlay, const Uint32 animStartTick);
-void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int *h);
+SdlSize sdl_get_string_size(TTF_Font * font, const std::string & text);
 void sdl_print_item(SdlContext & ctx, SdlItem & item);
 int sdl_blit_item(SdlContext & ctx, SdlItem & item);
 void sdl_blit_item_list(SdlContext & ctx, std::vector<SdlItem> & itemArray);
@@ -135,7 +141,7 @@ void sdl_free_mousecb(SdlContext & ctx);
 Uint32 sdl_get_global_time(const SdlContext & ctx);
 std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx);
 void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A);
-void sdl_get_output_size(const SdlContext & ctx, int * width, int * height);
+SdlSize sdl_get_output_size(const SdlContext & ctx);
 void sdl_clear(SdlContext & ctx);
 
 #endif

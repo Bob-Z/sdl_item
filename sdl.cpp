@@ -693,26 +693,20 @@ int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const 
 }
 
 /*****************************************************************************/
-void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int *h)
+SdlSize sdl_get_string_size(TTF_Font * font, const std::string & text)
 {
-	if (w == nullptr || h == nullptr)
-	{
-		return;
-	}
-
-	*w = 0;
-	*h = 0;
-
+	SdlSize size;
 	if (font == nullptr)
 	{
-		return;
+		return size;
 	}
 
-	if (TTF_SizeText(font, text.c_str(), w, h) != 0)
+	if (TTF_SizeText(font, text.c_str(), &size.w, &size.h) != 0)
 	{
-		*w = 0;
-		*h = 0;
+		size.w = 0;
+		size.h = 0;
 	}
+	return size;
 }
 
 /*****************************************************************************/
@@ -728,9 +722,9 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 		return;
 	}
 
-	int textWidth = 0;
-	int textHeight = 0;
-	sdl_get_string_size(item.getFont(), item.getText(), &textWidth, &textHeight);
+	const SdlSize textSize = sdl_get_string_size(item.getFont(), item.getText());
+	const int textWidth = textSize.w;
+	const int textHeight = textSize.h;
 	if (textWidth <= 0 || textHeight <= 0)
 	{
 		return;
@@ -1121,19 +1115,15 @@ void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A)
 }
 
 /*****************************************************************************/
-void sdl_get_output_size(const SdlContext & ctx, int * width, int * height)
+SdlSize sdl_get_output_size(const SdlContext & ctx)
 {
-	if (width == nullptr || height == nullptr)
-	{
-		return;
-	}
-	*width = 0;
-	*height = 0;
+	SdlSize size;
 	if (ctx.renderer == nullptr)
 	{
-		return;
+		return size;
 	}
-	SDL_GetRendererOutputSize(ctx.renderer, width, height);
+	SDL_GetRendererOutputSize(ctx.renderer, &size.w, &size.h);
+	return size;
 }
 
 /*****************************************************************************/

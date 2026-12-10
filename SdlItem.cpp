@@ -178,16 +178,14 @@ void SdlItem::pushAnim(const std::shared_ptr<SiAnim>& anim)
 
 	if (m_text.size() != 0)
 	{
-		int width = 0;
-		int height = 0;
-		sdl_get_string_size(m_font, m_text, &width, &height);
-		if (width > maxWidth)
+		const SdlSize textSize = sdl_get_string_size(m_font, m_text);
+		if (textSize.w > maxWidth)
 		{
-			maxWidth = width;
+			maxWidth = textSize.w;
 		}
-		if (height > maxHeight)
+		if (textSize.h > maxHeight)
 		{
-			maxHeight = height;
+			maxHeight = textSize.h;
 		}
 	}
 
