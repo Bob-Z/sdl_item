@@ -36,7 +36,7 @@ static constexpr int DEFAULT_SCREEN_W = 1024;
 static constexpr int DEFAULT_SCREEN_H = 768;
 
 /*****************************************************************************/
-SDL_Renderer * sdl_get_renderer(SdlContext & ctx)
+SDL_Renderer * sdl_get_renderer(const SdlContext & ctx)
 {
 	return ctx.renderer;
 }
@@ -172,7 +172,7 @@ void sdl_init_screen(SdlContext & ctx)
 }
 
 /*****************************************************************************/
-static void get_virtual(SdlContext & ctx, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
+static void get_virtual(const SdlContext & ctx, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
 {
 	width_px = 0;
 	height_px = 0;
@@ -549,7 +549,7 @@ void sdl_loop_manager(SdlContext & ctx)
 /******************************************************************************
  flip is one of SDL_FLIP_NONE, SDL_FLIP_HORIZONTAL, SDL_FLIP_VERTICAL
  *****************************************************************************/
-static bool sdl_compute_render_rect(SdlContext & ctx, const SDL_Rect & rect, double zoom_x, double zoom_y, int overlay, SDL_Rect & out)
+static bool sdl_compute_render_rect(const SdlContext & ctx, const SDL_Rect & rect, double zoom_x, double zoom_y, int overlay, SDL_Rect & out)
 {
 	int vx = 0;
 	int vy = 0;
@@ -999,19 +999,19 @@ void sdl_set_virtual_z(SdlContext & ctx, double z)
 }
 
 /*****************************************************************************/
-int sdl_get_virtual_x(SdlContext & ctx)
+int sdl_get_virtual_x(const SdlContext & ctx)
 {
 	return ctx.virtual_x;
 }
 
 /*****************************************************************************/
-int sdl_get_virtual_y(SdlContext & ctx)
+int sdl_get_virtual_y(const SdlContext & ctx)
 {
 	return ctx.virtual_y;
 }
 
 /*****************************************************************************/
-double sdl_get_virtual_z(SdlContext & ctx)
+double sdl_get_virtual_z(const SdlContext & ctx)
 {
 	return ctx.virtual_z;
 }
@@ -1085,7 +1085,7 @@ void sdl_free_mousecb(SdlContext & ctx)
 }
 
 /*****************************************************************************/
-Uint32 sdl_get_global_time(SdlContext & ctx)
+Uint32 sdl_get_global_time(const SdlContext & ctx)
 {
 	return ctx.globalTick;
 }
@@ -1121,7 +1121,7 @@ void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A)
 }
 
 /*****************************************************************************/
-void sdl_get_output_size(SdlContext & ctx, int * width, int * height)
+void sdl_get_output_size(const SdlContext & ctx, int * width, int * height)
 {
 	if (width == nullptr || height == nullptr)
 	{

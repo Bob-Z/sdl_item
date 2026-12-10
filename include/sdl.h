@@ -57,12 +57,15 @@ using ItemArray = std::vector<std::unique_ptr<SdlItem>>;
 #define MOUSE_WHEEL_UP		3
 #define MOUSE_WHEEL_DOWN	4
 
+// SDL runtime state. Owns the window/renderer and input/camera/animation state
+// for one UI context. Initialize with sdl_init() and release with sdl_cleanup().
+// The caller owns the SdlContext object; do not destroy SDL resources manually.
 struct SdlContext
 {
 	int fullscreen = 0;
 
 	std::function<void(std::string)> keyboard_text_cb;
-	SdlItem * focusedItem = nullptr;
+	SdlItem * focusedItem = nullptr; // Non-owning pointer to the currently focused editable item.
 
 	int virtual_x = 0;
 	int virtual_y = 0;
@@ -82,13 +85,13 @@ struct SdlContext
 	std::vector<SiKeyCallback> keyCbArray;
 	std::vector<SiMouseEvent> globalMouseEventArray;
 
-	SDL_Window * window = nullptr;
-	SDL_Renderer * renderer = nullptr;
+	SDL_Window * window = nullptr;   // Owned by this context after sdl_init().
+	SDL_Renderer * renderer = nullptr; // Owned by this context after sdl_init().
 };
 
 bool sdl_init(SdlContext & ctx, const std::string & title, const bool vsync);
 void sdl_cleanup(SdlContext & ctx);
-SDL_Renderer * sdl_get_renderer(SdlContext & ctx);
+SDL_Renderer * sdl_get_renderer(const SdlContext & ctx);
 
 void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint32 B, Uint32 A);
 Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y);
@@ -117,9 +120,9 @@ void sdl_blit_to_screen(SdlContext & ctx);
 void sdl_set_virtual_x(SdlContext & ctx, int x);
 void sdl_set_virtual_y(SdlContext & ctx, int y);
 void sdl_set_virtual_z(SdlContext & ctx, double z);
-int sdl_get_virtual_x(SdlContext & ctx);
-int sdl_get_virtual_y(SdlContext & ctx);
-double sdl_get_virtual_z(SdlContext & ctx);
+int sdl_get_virtual_x(const SdlContext & ctx);
+int sdl_get_virtual_y(const SdlContext & ctx);
+double sdl_get_virtual_z(const SdlContext & ctx);
 void sdl_force_virtual_x(SdlContext & ctx, int x);
 void sdl_force_virtual_y(SdlContext & ctx, int y);
 void sdl_force_virtual_z(SdlContext & ctx, double z);
@@ -128,10 +131,10 @@ void sdl_add_up_key_cb(SdlContext & ctx, const SDL_Scancode code, const std::fun
 void sdl_clean_key_cb(SdlContext & ctx);
 void sdl_add_mousecb(SdlContext & ctx, Uint32 event_type, std::function<void()> callBack);
 void sdl_free_mousecb(SdlContext & ctx);
-Uint32 sdl_get_global_time(SdlContext & ctx);
+Uint32 sdl_get_global_time(const SdlContext & ctx);
 std::unique_ptr<SiAnim> sdl_get_minimal_anim(SdlContext & ctx);
 void sdl_set_background_color(SdlContext & ctx, int R, int G, int B, int A);
-void sdl_get_output_size(SdlContext & ctx, int * width, int * height);
+void sdl_get_output_size(const SdlContext & ctx, int * width, int * height);
 void sdl_clear(SdlContext & ctx);
 
 #endif

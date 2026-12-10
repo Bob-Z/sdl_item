@@ -27,7 +27,11 @@
 class SiAnim;
 struct SdlContext;
 
+// Load an animation/image/video from disk. Returns nullptr on load/decode failure.
+// The returned animation is normalized (frame/delay consistency).
 std::unique_ptr<SiAnim> anim_load(SdlContext & ctx, const std::string & filePath);
+
+// Create a solid-color 1-frame animation. Width/height must be > 0.
 std::unique_ptr<SiAnim> anim_create_color(SdlContext & ctx, int width, int height, Uint32 color);
 
 #endif // MEDIA_READER_H
