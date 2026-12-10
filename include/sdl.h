@@ -103,6 +103,7 @@ void sdl_mouse_position_manager(SdlContext & ctx, ItemArray & itemArray);
 int sdl_screen_manager(SdlContext & ctx, SDL_Event * event);
 void sdl_loop_manager(SdlContext & ctx);
 void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double angle, double zoomX, double zoomY, int flip, int overlay);
+int sdl_anim_frame(const SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 animStartTick);
 int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const double angle, const double zoomX, const double zoomY, const bool isFlip, const bool isLoop,
 		const bool isOverlay, const Uint32 animStartTick);
 void sdl_get_string_size(TTF_Font * font, const std::string & text, int * w, int *h);

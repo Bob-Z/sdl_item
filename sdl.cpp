@@ -608,7 +608,7 @@ void sdl_blit_tex(SdlContext & ctx, SDL_Texture * tex, SDL_Rect * rect, double a
 }
 
 /*****************************************************************************/
-static int get_current_frame(SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 startTick)
+int sdl_anim_frame(const SdlContext & ctx, const SiAnim & anim, const bool isLoop, const Uint32 startTick)
 {
 	const int frameQty = anim.getFrameQty();
 	if (frameQty <= 0)
@@ -672,7 +672,7 @@ int sdl_blit_anim(SdlContext & ctx, const SiAnim & anim, SDL_Rect * rect, const 
 		return -1;
 	}
 
-	int current_frame = get_current_frame(ctx, anim, isLoop, animStartTick);
+	int current_frame = sdl_anim_frame(ctx, anim, isLoop, animStartTick);
 
 	// A malformed animation can have more delays than textures; never index
 	// past the texture array.
@@ -788,7 +788,7 @@ void sdl_print_item(SdlContext & ctx, SdlItem & item)
 	if (item.getTextTexture() == nullptr)
 	{
 		SDL_Color fg =
-		{ 0xff, 0xff, 0xff };
+		{ 0xff, 0xff, 0xff, 0xff };
 
 		SDL_Surface * surf = TTF_RenderText_Blended(item.getFont(), item.getText().c_str(), fg);
 		if (surf != nullptr)
