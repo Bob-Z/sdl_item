@@ -423,6 +423,14 @@ SDL_Texture* SdlItem::getTextTexture() const
 /*****************************************************************************/
 void SdlItem::setTextTexture(SDL_Texture* textTexture)
 {
+	if (m_textTexture == textTexture)
+	{
+		return;
+	}
+	if (m_textTexture != nullptr)
+	{
+		SDL_DestroyTexture(m_textTexture);
+	}
 	m_textTexture = textTexture;
 }
 
@@ -435,19 +443,56 @@ const std::string& SdlItem::getText() const
 /*****************************************************************************/
 void SdlItem::setText(const std::string& text)
 {
+	if (m_text == text)
+	{
+		return;
+	}
 	m_text = text;
+	if (m_textTexture != nullptr)
+	{
+		SDL_DestroyTexture(m_textTexture);
+		m_textTexture = nullptr;
+	}
 }
 
 /*****************************************************************************/
 void SdlItem::addToText(const std::string& text)
 {
+	if (text.empty() == true)
+	{
+		return;
+	}
 	m_text = m_text + text;
+	if (m_textTexture != nullptr)
+	{
+		SDL_DestroyTexture(m_textTexture);
+		m_textTexture = nullptr;
+	}
 }
 
 /*****************************************************************************/
 void SdlItem::removeFromText(const int quantity)
 {
-	m_text.resize(m_text.size() - quantity);
+	if (quantity <= 0 || m_text.empty() == true)
+	{
+		return;
+	}
+
+	const std::size_t removeCount = static_cast<std::size_t>(quantity);
+	if (removeCount >= m_text.size())
+	{
+		m_text.clear();
+	}
+	else
+	{
+		m_text.erase(m_text.size() - removeCount);
+	}
+
+	if (m_textTexture != nullptr)
+	{
+		SDL_DestroyTexture(m_textTexture);
+		m_textTexture = nullptr;
+	}
 }
 
 /*****************************************************************************/

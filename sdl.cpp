@@ -699,8 +699,11 @@ void sdl_print_item(SdlItem & item)
 		{ 0xff, 0xff, 0xff };
 
 		SDL_Surface * surf = TTF_RenderText_Blended(item.getFont(), item.getText().c_str(), fg);
-		item.setTextTexture(SDL_CreateTextureFromSurface(renderer, surf));
-		SDL_FreeSurface(surf);
+		if (surf != nullptr)
+		{
+			item.setTextTexture(SDL_CreateTextureFromSurface(renderer, surf));
+			SDL_FreeSurface(surf);
+		}
 	}
 
 	rect.w = textWidth;
