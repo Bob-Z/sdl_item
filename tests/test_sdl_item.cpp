@@ -180,7 +180,7 @@ static void test_hit_testing()
 		doubleClicks++;
 	});
 
-	SdlItem * itemPtr = item.get();
+	const SdlItem * itemPtr = item.get();
 	items.push_back(std::move(item));
 
 	// Mouse motion over the item.
@@ -253,8 +253,8 @@ static void test_keyboard_text_edit()
 	item->setRect({0, 0, 100, 20});
 	item->setEditable(true);
 	std::string submitted;
-	item->setEditCb([&](std::string text) { submitted = text; });
-	SdlItem * itemPtr = item.get();
+	item->setEditCb([&](const std::string & text) { submitted = text; });
+	const SdlItem * itemPtr = item.get();
 	items.push_back(std::move(item));
 
 	// Focus the item.
@@ -350,8 +350,11 @@ static void test_loader_fail_safe()
 	// Invalid dimensions should not crash and should return a normalized anim.
 	auto bad = anim_create_color(ctx, 0, 10, 0xff00ff00);
 	CHECK(bad != nullptr);
-	CHECK(bad->getWidth() == 0);
-	CHECK(bad->getTotalDuration() == 0);
+	if (bad != nullptr)
+	{
+		CHECK(bad->getWidth() == 0);
+		CHECK(bad->getTotalDuration() == 0);
+	}
 
 	// Corrupt/truncated fixtures should fail safely (no crash/leak).
 	const auto corruptPng = write_fixture("sdl_item_corrupt.png", FIXTURE_PNG_CORRUPT, sizeof(FIXTURE_PNG_CORRUPT));

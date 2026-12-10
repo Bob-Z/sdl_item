@@ -99,7 +99,6 @@ install(TARGETS ${PROJECT_NAME}
 )
 
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sdl_item)
-install(FILES media/reader.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sdl_item)
 
 install(EXPORT sdl_itemTargets
 	FILE sdl_itemTargets.cmake

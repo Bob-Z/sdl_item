@@ -153,12 +153,10 @@ std::unique_ptr<SiAnim> libzip_load(SdlContext & ctx, const std::string & filePa
 
 	std::sort(zipFileNameArray.begin(), zipFileNameArray.end());
 
-	// Read file in archive and process them (either as PNG file or timing file
-	int index = 0;
-
+	// Read file in archive and process them (either as PNG file or timing file)
 	for (auto && zipFileName : zipFileNameArray)
 	{
-		index = zip_name_locate(fdZip, zipFileName.c_str(), 0);
+		int index = zip_name_locate(fdZip, zipFileName.c_str(), 0);
 		if (index == -1)
 		{
 			continue;
@@ -170,11 +168,10 @@ std::unique_ptr<SiAnim> libzip_load(SdlContext & ctx, const std::string & filePa
 			continue;
 		}
 
-		std::vector<Uint32> delayArray;
-
 		// timing file
 		if (zipFileName == ZIP_TIMING_FILE)
 		{
+			std::vector<Uint32> delayArray;
 			read_timing(ZIP_TMP_FILE, fileQty - 1, delayArray);
 			anim->setDelayArray(delayArray);
 			continue;
