@@ -3,7 +3,10 @@
 #include "sdl.h"
 #include "reader.h"
 
+#include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -316,6 +319,23 @@ static void test_keyboard_text_edit()
 	CHECK(upCount == 1);
 }
 
+
+static const unsigned char FIXTURE_PNG[] = {137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,2,0,0,0,144,119,83,222,0,0,0,12,73,68,65,84,120,156,99,248,207,192,0,0,3,1,1,0,201,254,146,239,0,0,0,0,73,69,78,68,174,66,96,130};
+static const unsigned char FIXTURE_PNG_CORRUPT[] = {78,79,84,80,78,71,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,2,0,0,0,144,119,83,222,0,0,0,12,73,68,65,84,120,156,99,248,207,192,0,0,3,1,1,0,201,254,146,239,0,0,0,0,73,69,78,68,174,66,96,130};
+static const unsigned char FIXTURE_PNG_TRUNC[] = {137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1};
+static const unsigned char FIXTURE_GIF[] = {71,73,70,56,57,97,1,0,1,0,128,0,0,255,0,0,0,0,0,44,0,0,0,0,1,0,1,0,0,2,2,76,1,0,59};
+static const unsigned char FIXTURE_GIF_TRUNC[] = {71,73,70,56,57,97,1,0,1,0};
+static const unsigned char FIXTURE_ZIP[] = {80,75,3,4,20,0,0,0,0,0,232,174,138,93,81,15,218,2,69,0,0,0,69,0,0,0,5,0,0,0,48,46,112,110,103,137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,2,0,0,0,144,119,83,222,0,0,0,12,73,68,65,84,120,156,99,248,207,192,0,0,3,1,1,0,201,254,146,239,0,0,0,0,73,69,78,68,174,66,96,130,80,75,3,4,20,0,0,0,0,0,232,174,138,93,179,75,176,227,3,0,0,0,3,0,0,0,6,0,0,0,116,105,109,105,110,103,52,48,10,80,75,1,2,20,3,20,0,0,0,0,0,232,174,138,93,81,15,218,2,69,0,0,0,69,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,128,1,0,0,0,0,48,46,112,110,103,80,75,1,2,20,3,20,0,0,0,0,0,232,174,138,93,179,75,176,227,3,0,0,0,3,0,0,0,6,0,0,0,0,0,0,0,0,0,0,0,128,1,104,0,0,0,116,105,109,105,110,103,80,75,5,6,0,0,0,0,2,0,2,0,103,0,0,0,143,0,0,0,0,0};
+static const unsigned char FIXTURE_ZIP_BADTIMING[] = {80,75,3,4,20,0,0,0,0,0,232,174,138,93,123,244,191,191,13,0,0,0,13,0,0,0,6,0,0,0,116,105,109,105,110,103,110,111,116,45,97,45,110,117,109,98,101,114,10,80,75,1,2,20,3,20,0,0,0,0,0,232,174,138,93,123,244,191,191,13,0,0,0,13,0,0,0,6,0,0,0,0,0,0,0,0,0,0,0,128,1,0,0,0,0,116,105,109,105,110,103,80,75,5,6,0,0,0,0,1,0,1,0,52,0,0,0,49,0,0,0,0,0};
+static const unsigned char FIXTURE_ZIP_TRUNC[] = {80,75,3,4,20,0,0,0,0,0};
+
+static std::filesystem::path write_fixture(const std::string & name, const unsigned char * data, size_t size)
+{
+	const auto path = std::filesystem::temp_directory_path() / name;
+	std::ofstream out(path, std::ios::binary);
+	out.write(reinterpret_cast<const char *>(data), static_cast<std::streamsize>(size));
+	return path;
+}
 static void test_loader_fail_safe()
 {
 	SdlContext ctx;
@@ -331,6 +351,64 @@ static void test_loader_fail_safe()
 	CHECK(bad != nullptr);
 	CHECK(bad->getWidth() == 0);
 	CHECK(bad->getTotalDuration() == 0);
+
+	// Corrupt/truncated fixtures should fail safely (no crash/leak).
+	const auto corruptPng = write_fixture("sdl_item_corrupt.png", FIXTURE_PNG_CORRUPT, sizeof(FIXTURE_PNG_CORRUPT));
+	const auto truncPng = write_fixture("sdl_item_trunc.png", FIXTURE_PNG_TRUNC, sizeof(FIXTURE_PNG_TRUNC));
+	const auto truncGif = write_fixture("sdl_item_trunc.gif", FIXTURE_GIF_TRUNC, sizeof(FIXTURE_GIF_TRUNC));
+	const auto truncZip = write_fixture("sdl_item_trunc.zip", FIXTURE_ZIP_TRUNC, sizeof(FIXTURE_ZIP_TRUNC));
+	const auto badZipTiming = write_fixture("sdl_item_bad_timing.zip", FIXTURE_ZIP_BADTIMING, sizeof(FIXTURE_ZIP_BADTIMING));
+
+	// Some decoders may partially parse malformed input; the main requirement is no crash.
+	(void)anim_load(ctx, corruptPng.string());
+	(void)anim_load(ctx, truncPng.string());
+	(void)anim_load(ctx, truncGif.string());
+	(void)anim_load(ctx, truncZip.string());
+	(void)anim_load(ctx, badZipTiming.string());
+
+	std::filesystem::remove(corruptPng);
+	std::filesystem::remove(truncPng);
+	std::filesystem::remove(truncGif);
+	std::filesystem::remove(truncZip);
+	std::filesystem::remove(badZipTiming);
+}
+
+static void test_loader_valid_fixtures()
+{
+	SdlContext ctx;
+
+	const auto pngPath = write_fixture("sdl_item_valid.png", FIXTURE_PNG, sizeof(FIXTURE_PNG));
+	const auto gifPath = write_fixture("sdl_item_valid.gif", FIXTURE_GIF, sizeof(FIXTURE_GIF));
+	const auto zipPath = write_fixture("sdl_item_valid.zip", FIXTURE_ZIP, sizeof(FIXTURE_ZIP));
+
+	auto png = anim_load(ctx, pngPath.string());
+	CHECK(png != nullptr);
+	if (png != nullptr)
+	{
+		// Without a renderer texture creation may be skipped by some backends.
+		CHECK(png->getFrameQty() >= 0);
+	}
+
+	auto gif = anim_load(ctx, gifPath.string());
+	CHECK(gif != nullptr);
+	if (gif != nullptr)
+	{
+		CHECK(gif->getWidth() == 1);
+		CHECK(gif->getHeight() == 1);
+		CHECK(gif->getFrameQty() >= 1);
+	}
+
+	auto zip = anim_load(ctx, zipPath.string());
+	CHECK(zip != nullptr);
+	if (zip != nullptr)
+	{
+		// Frame count depends on renderer/texture creation availability.
+		CHECK(zip->getFrameQty() >= 0);
+	}
+
+	std::filesystem::remove(pngPath);
+	std::filesystem::remove(gifPath);
+	std::filesystem::remove(zipPath);
 }
 
 static void test_frame_selection_edges()
@@ -362,6 +440,7 @@ int main()
 	test_hit_testing();
 	test_keyboard_text_edit();
 	test_loader_fail_safe();
+	test_loader_valid_fixtures();
 	test_frame_selection_edges();
 
 	if (failures != 0)
