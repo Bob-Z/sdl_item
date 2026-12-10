@@ -113,7 +113,7 @@ std::unique_ptr<SiAnim> libzip_load(const std::string & filePath)
 		return nullptr;
 	}
 
-	const int fileQty = zip_get_num_files(fdZip);
+	const zip_int64_t fileQty = zip_get_num_entries(fdZip, 0);
 
 	if (fileQty <= 0)
 	{
