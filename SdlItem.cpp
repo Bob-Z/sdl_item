@@ -30,13 +30,89 @@ SdlItem::SdlItem() :
 }
 
 /*****************************************************************************/
-SdlItem::~SdlItem()
+SdlItem::SdlItem(const SdlItem& other) :
+		m_rect(other.m_rect),
+		m_animStartTick(other.m_animStartTick),
+		m_flip(other.m_flip),
+		m_angle(other.m_angle),
+		m_zoomX(other.m_zoomX),
+		m_zoomY(other.m_zoomY),
+		m_user1(other.m_user1),
+		m_user2(other.m_user2),
+		m_overlay(other.m_overlay),
+		m_animArray(other.m_animArray),
+		m_animOver(other.m_animOver),
+		m_defaultAnimOver(other.m_defaultAnimOver),
+		m_animClick(other.m_animClick),
+		m_defaultAnimClick(other.m_defaultAnimClick),
+		m_layout(other.m_layout),
+		m_animLoop(other.m_animLoop),
+		m_clicked(other.m_clicked),
+		m_clickLeftCb(other.m_clickLeftCb),
+		m_clickRightCb(other.m_clickRightCb),
+		m_doubleClickLeftCb(other.m_doubleClickLeftCb),
+		m_doubleClickRightCb(other.m_doubleClickRightCb),
+		m_wheelUpCb(other.m_wheelUpCb),
+		m_wheelDownCb(other.m_wheelDownCb),
+		m_overCb(other.m_overCb),
+		m_text(other.m_text),
+		m_backGroudColor(other.m_backGroudColor),
+		m_font(other.m_font),
+		m_textTexture(nullptr),
+		m_editable(other.m_editable),
+		m_editCb(other.m_editCb),
+		m_userPtr(other.m_userPtr),
+		m_userString(other.m_userString)
 {
-	if (m_textTexture != nullptr)
-	{
-		SDL_DestroyTexture (m_textTexture);
-	}
+	// The text texture is a cached render artifact; it is regenerated on demand.
 }
+
+/*****************************************************************************/
+SdlItem& SdlItem::operator=(const SdlItem& other)
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+
+	m_rect = other.m_rect;
+	m_animStartTick = other.m_animStartTick;
+	m_flip = other.m_flip;
+	m_angle = other.m_angle;
+	m_zoomX = other.m_zoomX;
+	m_zoomY = other.m_zoomY;
+	m_user1 = other.m_user1;
+	m_user2 = other.m_user2;
+	m_overlay = other.m_overlay;
+	m_animArray = other.m_animArray;
+	m_animOver = other.m_animOver;
+	m_defaultAnimOver = other.m_defaultAnimOver;
+	m_animClick = other.m_animClick;
+	m_defaultAnimClick = other.m_defaultAnimClick;
+	m_layout = other.m_layout;
+	m_animLoop = other.m_animLoop;
+	m_clicked = other.m_clicked;
+	m_clickLeftCb = other.m_clickLeftCb;
+	m_clickRightCb = other.m_clickRightCb;
+	m_doubleClickLeftCb = other.m_doubleClickLeftCb;
+	m_doubleClickRightCb = other.m_doubleClickRightCb;
+	m_wheelUpCb = other.m_wheelUpCb;
+	m_wheelDownCb = other.m_wheelDownCb;
+	m_overCb = other.m_overCb;
+	m_text = other.m_text;
+	m_backGroudColor = other.m_backGroudColor;
+	m_font = other.m_font;
+	m_textTexture.reset();
+	m_editable = other.m_editable;
+	m_editCb = other.m_editCb;
+	m_userPtr = other.m_userPtr;
+	m_userString = other.m_userString;
+
+	return *this;
+}
+
+/*****************************************************************************/
+SdlItem::~SdlItem() = default;
 
 /*****************************************************************************/
 void SdlItem::setPos(const int x, const int y)
@@ -417,21 +493,17 @@ void SdlItem::setEditable(bool isEditable)
 /*****************************************************************************/
 SDL_Texture* SdlItem::getTextTexture() const
 {
-	return m_textTexture;
+	return m_textTexture.get();
 }
 
 /*****************************************************************************/
 void SdlItem::setTextTexture(SDL_Texture* textTexture)
 {
-	if (m_textTexture == textTexture)
+	if (m_textTexture.get() == textTexture)
 	{
 		return;
 	}
-	if (m_textTexture != nullptr)
-	{
-		SDL_DestroyTexture(m_textTexture);
-	}
-	m_textTexture = textTexture;
+	m_textTexture.reset(textTexture);
 }
 
 /*****************************************************************************/
@@ -448,11 +520,7 @@ void SdlItem::setText(const std::string& text)
 		return;
 	}
 	m_text = text;
-	if (m_textTexture != nullptr)
-	{
-		SDL_DestroyTexture(m_textTexture);
-		m_textTexture = nullptr;
-	}
+	m_textTexture.reset();
 }
 
 /*****************************************************************************/
@@ -463,11 +531,7 @@ void SdlItem::addToText(const std::string& text)
 		return;
 	}
 	m_text = m_text + text;
-	if (m_textTexture != nullptr)
-	{
-		SDL_DestroyTexture(m_textTexture);
-		m_textTexture = nullptr;
-	}
+	m_textTexture.reset();
 }
 
 /*****************************************************************************/
@@ -499,11 +563,7 @@ void SdlItem::removeFromText(const int quantity)
 		m_text.erase(m_text.size() - removeCount);
 	}
 
-	if (m_textTexture != nullptr)
-	{
-		SDL_DestroyTexture(m_textTexture);
-		m_textTexture = nullptr;
-	}
+	m_textTexture.reset();
 }
 
 /*****************************************************************************/

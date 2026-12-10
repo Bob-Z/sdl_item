@@ -24,6 +24,7 @@
 #include <memory>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL.h>
+#include "SiTexture.h"
 #include <string>
 #include <vector>
 
@@ -39,6 +40,11 @@ public:
 
 	SdlItem();
 	virtual ~SdlItem();
+
+	SdlItem(const SdlItem& other);
+	SdlItem& operator=(const SdlItem& other);
+	SdlItem(SdlItem&&) noexcept = default;
+	SdlItem& operator=(SdlItem&&) noexcept = default;
 
 	void setPos(const int x, const int y);
 	void setShape(const int width, const int height);
@@ -178,7 +184,7 @@ private:
 	std::string m_text;		// string centered on item
 	Uint32 m_backGroudColor;	// Background color RGBA
 	TTF_Font * m_font;
-	SDL_Texture * m_textTexture;
+	SdlTexturePtr m_textTexture;
 	bool m_editable;
 	std::function<void(std::string)> m_editCb;
 

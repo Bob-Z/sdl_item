@@ -20,7 +20,21 @@
 #ifndef SDL_ITEM_TEXTURE_H_
 #define SDL_ITEM_TEXTURE_H_
 
-struct SDL_Texture;
+#include <SDL.h>
+#include <memory>
+
+struct SdlTextureDeleter
+{
+	void operator()(SDL_Texture * texture) const
+	{
+		if (texture != nullptr)
+		{
+			SDL_DestroyTexture(texture);
+		}
+	}
+};
+
+using SdlTexturePtr = std::unique_ptr<SDL_Texture, SdlTextureDeleter>;
 
 class SiTexture
 {
@@ -28,10 +42,15 @@ public:
 	explicit SiTexture(SDL_Texture * texture);
 	virtual ~SiTexture();
 
-	SDL_Texture* getTexture();
+	SiTexture(const SiTexture&) = delete;
+	SiTexture& operator=(const SiTexture&) = delete;
+	SiTexture(SiTexture&&) noexcept = default;
+	SiTexture& operator=(SiTexture&&) noexcept = default;
+
+	SDL_Texture* getTexture() const;
 
 private:
-	SDL_Texture * m_texture;
+	SdlTexturePtr m_texture;
 };
 
 #endif /* SDL_ITEM_TEXTURE_H_ */

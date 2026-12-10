@@ -17,7 +17,6 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
-#include <SDL.h>
 #include <SiTexture.h>
 
 /*****************************************************************************/
@@ -27,16 +26,10 @@ SiTexture::SiTexture(SDL_Texture * texture) :
 }
 
 /*****************************************************************************/
-SiTexture::~SiTexture()
-{
-	if (m_texture != nullptr)
-	{
-		SDL_DestroyTexture(m_texture);
-	}
-}
+SiTexture::~SiTexture() = default;
 
 /*****************************************************************************/
-SDL_Texture* SiTexture::getTexture()
+SDL_Texture* SiTexture::getTexture() const
 {
-	return m_texture;
+	return m_texture.get();
 }
