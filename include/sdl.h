@@ -95,9 +95,11 @@ struct SdlContext
 	SDL_Renderer * renderer = nullptr; // Owned by this context after sdl_init().
 };
 
+// Lifecycle: sdl_init() creates SDL/window/renderer state in ctx and returns false on failure.
+// sdl_cleanup() releases owned SDL resources and resets ctx; safe to call after failed/partial init.
 bool sdl_init(SdlContext & ctx, const std::string & title, const bool vsync);
 void sdl_cleanup(SdlContext & ctx);
-SDL_Renderer * sdl_get_renderer(const SdlContext & ctx);
+SDL_Renderer * sdl_get_renderer(const SdlContext & ctx); // Non-owning pointer, valid until sdl_cleanup().
 
 void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint32 B, Uint32 A);
 Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y);

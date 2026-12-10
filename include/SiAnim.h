@@ -49,6 +49,7 @@ public:
 	const std::vector<Uint32>& getDelayArray() const;
 	void setDelayArray(const std::vector<Uint32>& delayArray);
 	void pushDelay(const Uint32 delay);
+	// Normalizes frame/delay arrays and recomputes total duration (safe for malformed input).
 	void normalize();
 
 private:

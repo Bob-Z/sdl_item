@@ -124,6 +124,7 @@ public:
 	bool isEditable() const;
 	void setEditable(bool isEditable);
 
+	// Non-owning texture pointer; SdlItem owns/destroys the cached text texture.
 	SDL_Texture* getTextTexture() const;
 	void setTextTexture(SDL_Texture* textTexture);
 
