@@ -52,7 +52,7 @@ using ItemArray = std::vector<std::unique_ptr<SdlItem>>;
 #define MOUSE_WHEEL_UP		3
 #define MOUSE_WHEEL_DOWN	4
 
-void sdl_init(const std::string & title, const bool vsync);
+bool sdl_init(const std::string & title, const bool vsync);
 void sdl_cleanup(void);
 SDL_Renderer * sdl_get_renderer();
 

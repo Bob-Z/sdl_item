@@ -86,30 +86,57 @@ Uint32 sdl_get_pixel(SDL_Surface *surface, int x, int y)
 /*****************************************************************************/
 void sdl_cleanup()
 {
-	SDL_Quit();
+	if (SDL_WasInit(0) != 0U)
+	{
+		SDL_StopTextInput();
+	}
+
+	keyCbArray.clear();
+	globalMouseEventArray.clear();
+	focusedItem = nullptr;
+
+	if (renderer != nullptr)
+	{
+		SDL_DestroyRenderer(renderer);
+		renderer = nullptr;
+	}
+	if (window != nullptr)
+	{
+		SDL_DestroyWindow(window);
+		window = nullptr;
+	}
+
+	if (TTF_WasInit() != 0)
+	{
+		TTF_Quit();
+	}
+	if (SDL_WasInit(0) != 0U)
+	{
+		SDL_Quit();
+	}
 }
 
 /*****************************************************************************/
-void sdl_init(const std::string & title, const bool vsync)
+bool sdl_init(const std::string & title, const bool vsync)
 {
 	if (SDL_Init(SDL_INIT_EVERYTHING) < 0)
 	{
-		exit(EXIT_FAILURE);
+		return false;
 	}
 
 	if (TTF_Init() == -1)
 	{
-		exit(EXIT_FAILURE);
+		sdl_cleanup();
+		return false;
 	}
-
-	atexit(sdl_cleanup);
 
 	window = SDL_CreateWindow(title.c_str(),
 	SDL_WINDOWPOS_UNDEFINED,
 	SDL_WINDOWPOS_UNDEFINED, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H, SDL_WINDOW_RESIZABLE);
 	if (window == nullptr)
 	{
-		exit(EXIT_FAILURE);
+		sdl_cleanup();
+		return false;
 	}
 
 	Uint32 flags = SDL_RENDERER_ACCELERATED;
@@ -121,12 +148,16 @@ void sdl_init(const std::string & title, const bool vsync)
 	renderer = SDL_CreateRenderer(window, -1, flags);
 	if (renderer == nullptr)
 	{
-		exit(EXIT_FAILURE);
+		sdl_cleanup();
+		return false;
 	}
 
 	SDL_RenderSetLogicalSize(renderer, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H);
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
 	SDL_StartTextInput();
+
+	atexit(sdl_cleanup);
+	return true;
 }
 
 /*****************************************************************************/
@@ -455,7 +486,7 @@ int sdl_screen_manager(SDL_Event * event)
 		}
 		break;
 	case SDL_QUIT:
-		exit(EXIT_SUCCESS);
+		// The caller owns application shutdown.
 		break;
 	default:
 		break;
