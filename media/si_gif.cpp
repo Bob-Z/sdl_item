@@ -192,10 +192,10 @@ std::unique_ptr<SiAnim> giflib_load(const SdlContext & ctx, const std::string & 
 					}
 					else
 					{
-						(static_cast<char*>(surf->pixels))[pix_index + 3] = pal->Colors[col].Red;
-						(static_cast<char*>(surf->pixels))[pix_index + 2] = pal->Colors[col].Green;
-						(static_cast<char*>(surf->pixels))[pix_index + 1] = pal->Colors[col].Blue;
-						(static_cast<char*>(surf->pixels))[pix_index + 0] = 0xFF;
+						(static_cast<Uint8*>(surf->pixels))[pix_index + 3] = pal->Colors[col].Red;
+						(static_cast<Uint8*>(surf->pixels))[pix_index + 2] = pal->Colors[col].Green;
+						(static_cast<Uint8*>(surf->pixels))[pix_index + 1] = pal->Colors[col].Blue;
+						(static_cast<Uint8*>(surf->pixels))[pix_index + 0] = 0xFF;
 					}
 				}
 			}
@@ -219,10 +219,10 @@ std::unique_ptr<SiAnim> giflib_load(const SdlContext & ctx, const std::string & 
 				for (x = 0; x < frame_width; x++)
 				{
 					pix_index = ((x + frame_left) + ((y + frame_top) * render_width)) * 4;
-					(static_cast<char*>(surf->pixels))[pix_index + 3] = 0;
-					(static_cast<char*>(surf->pixels))[pix_index + 2] = 0;
-					(static_cast<char*>(surf->pixels))[pix_index + 1] = 0;
-					(static_cast<char*>(surf->pixels))[pix_index + 0] = 0;
+					(static_cast<Uint8*>(surf->pixels))[pix_index + 3] = 0;
+					(static_cast<Uint8*>(surf->pixels))[pix_index + 2] = 0;
+					(static_cast<Uint8*>(surf->pixels))[pix_index + 1] = 0;
+					(static_cast<Uint8*>(surf->pixels))[pix_index + 0] = 0;
 				}
 			}
 			break;
