@@ -287,7 +287,7 @@ void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 }
 
 /*****************************************************************************/
-bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray, bool isOverlay, bool & wheelHandled)
+bool sdl_mouse_manager_with_overlay(SdlContext & ctx, const SDL_Event * event, ItemArray & itemArray, bool isOverlay, bool & wheelHandled)
 {
 	ctx.focusedItem = nullptr;
 
