@@ -287,7 +287,7 @@ void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 }
 
 /*****************************************************************************/
-bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray, bool isOverlay, Uint32 & timeStamp)
+bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray, bool isOverlay, bool & wheelHandled)
 {
 	ctx.focusedItem = nullptr;
 
@@ -384,18 +384,23 @@ bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArr
 				}
 				break;
 			case SDL_MOUSEWHEEL:
-				if (event->wheel.timestamp != timeStamp)
+				// Only one item handles a given wheel event. The event timestamp
+				// cannot be used to detect duplicates: several wheel events can
+				// carry the same timestamp, which used to swallow all but the
+				// first one.
+				if (wheelHandled == true)
 				{
-					if ((event->wheel.y > 0) && (bool(item->getWheelUpCb()) == true))
-					{
-						timeStamp = event->wheel.timestamp;
-						item->getWheelUpCb()();
-					}
-					if ((event->wheel.y < 0) && (bool(item->getWheelDownCb()) == true))
-					{
-						timeStamp = event->wheel.timestamp;
-						item->getWheelDownCb()();
-					}
+					break;
+				}
+				if ((event->wheel.y > 0) && (bool(item->getWheelUpCb()) == true))
+				{
+					wheelHandled = true;
+					item->getWheelUpCb()();
+				}
+				if ((event->wheel.y < 0) && (bool(item->getWheelDownCb()) == true))
+				{
+					wheelHandled = true;
+					item->getWheelDownCb()();
 				}
 				break;
 			}
@@ -408,7 +413,9 @@ bool sdl_mouse_manager_with_overlay(SdlContext & ctx, SDL_Event * event, ItemArr
 /*****************************************************************************/
 bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArray)
 {
-	static Uint32 timeStamp = 0;
+	// Set when an item consumed the wheel event, so global wheel callbacks
+	// (e.g. camera zoom) do not run for the same event. Reset for every event.
+	bool wheelHandled = false;
 
 	if (event->type == SDL_WINDOWEVENT)
 	{
@@ -438,9 +445,9 @@ bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArra
 		ctx.mouseY = event->motion.y;
 	}
 
-	if (sdl_mouse_manager_with_overlay(ctx, event, itemArray, true, timeStamp) == false)
+	if (sdl_mouse_manager_with_overlay(ctx, event, itemArray, true, wheelHandled) == false)
 	{
-		sdl_mouse_manager_with_overlay(ctx, event, itemArray, false, timeStamp);
+		sdl_mouse_manager_with_overlay(ctx, event, itemArray, false, wheelHandled);
 	}
 
 	for (auto && mouseEvent : ctx.globalMouseEventArray)
@@ -473,16 +480,17 @@ bool sdl_mouse_manager(SdlContext & ctx, SDL_Event * event, ItemArray & itemArra
 			{
 				continue;
 			}
-			if (event->wheel.timestamp != timeStamp)
+			if (wheelHandled == true)
 			{
-				if ((event->wheel.y > 0) && (mouseEvent.getEventType() == MOUSE_WHEEL_UP))
-				{
-					mouseEvent.getCallBack()();
-				}
-				if ((event->wheel.y < 0) && (mouseEvent.getEventType() == MOUSE_WHEEL_DOWN))
-				{
-					mouseEvent.getCallBack()();
-				}
+				continue;
+			}
+			if ((event->wheel.y > 0) && (mouseEvent.getEventType() == MOUSE_WHEEL_UP))
+			{
+				mouseEvent.getCallBack()();
+			}
+			if ((event->wheel.y < 0) && (mouseEvent.getEventType() == MOUSE_WHEEL_DOWN))
+			{
+				mouseEvent.getCallBack()();
 			}
 			break;
 		}

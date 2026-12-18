@@ -153,6 +153,17 @@ static SDL_Event make_mouse_button(Uint32 type, Uint8 button, Uint8 clicks)
 	return event;
 }
 
+static SDL_Event make_mouse_wheel(Sint32 y, Uint32 timestamp)
+{
+	SDL_Event event;
+	std::memset(&event, 0, sizeof(event));
+	event.type = SDL_MOUSEWHEEL;
+	event.wheel.type = SDL_MOUSEWHEEL;
+	event.wheel.y = y;
+	event.wheel.timestamp = timestamp;
+	return event;
+}
+
 static void test_hit_testing()
 {
 	SdlContext ctx;
@@ -243,6 +254,69 @@ static void test_hit_testing()
 	sdl_mouse_manager(ctx2, &up2, overlayItems);
 	CHECK(overlayClicks == 1);
 	CHECK(baseClicks == 0);
+}
+
+static void test_wheel_handling()
+{
+	SdlContext ctx;
+	ctx.mouseX = 10;
+	ctx.mouseY = 10;
+	ItemArray items;
+
+	auto item = std::make_unique<SdlItem>();
+	item->setRect({0, 0, 100, 100});
+	int up = 0;
+	int down = 0;
+	item->setWheelUpCb([&]() { up++; });
+	item->setWheelDownCb([&]() { down++; });
+	items.push_back(std::move(item));
+
+	// Wheel events are not guaranteed to have distinct timestamps: every event
+	// must be delivered, even when several share the same timestamp.
+	SDL_Event wheelDown1 = make_mouse_wheel(-1, 1234);
+	SDL_Event wheelDown2 = make_mouse_wheel(-1, 1234);
+	SDL_Event wheelUp = make_mouse_wheel(1, 1234);
+	sdl_mouse_manager(ctx, &wheelDown1, items);
+	sdl_mouse_manager(ctx, &wheelDown2, items);
+	sdl_mouse_manager(ctx, &wheelUp, items);
+	CHECK(down == 2);
+	CHECK(up == 1);
+
+	// The event only reaches the first item under the mouse.
+	ItemArray overlappingItems;
+	auto item1 = std::make_unique<SdlItem>();
+	item1->setRect({0, 0, 100, 100});
+	int item1Wheel = 0;
+	item1->setWheelDownCb([&]() { item1Wheel++; });
+	auto item2 = std::make_unique<SdlItem>();
+	item2->setRect({0, 0, 100, 100});
+	int item2Wheel = 0;
+	item2->setWheelDownCb([&]() { item2Wheel++; });
+	overlappingItems.push_back(std::move(item1));
+	overlappingItems.push_back(std::move(item2));
+	SDL_Event overlappingWheel = make_mouse_wheel(-1, 4321);
+	sdl_mouse_manager(ctx, &overlappingWheel, overlappingItems);
+	CHECK(item1Wheel == 1);
+	CHECK(item2Wheel == 0);
+
+	// An item that handles the wheel prevents global wheel callbacks.
+	int globalUp = 0;
+	int globalDown = 0;
+	sdl_add_mousecb(ctx, MOUSE_WHEEL_UP, [&]() { globalUp++; });
+	sdl_add_mousecb(ctx, MOUSE_WHEEL_DOWN, [&]() { globalDown++; });
+	SDL_Event handledWheel = make_mouse_wheel(-1, 5678);
+	sdl_mouse_manager(ctx, &handledWheel, items);
+	CHECK(down == 3);
+	CHECK(globalDown == 0);
+	CHECK(globalUp == 0);
+
+	// Outside any item, the global callback runs.
+	ctx.mouseX = 500;
+	ctx.mouseY = 500;
+	SDL_Event globalWheel = make_mouse_wheel(-1, 9999);
+	sdl_mouse_manager(ctx, &globalWheel, items);
+	CHECK(down == 3);
+	CHECK(globalDown == 1);
 }
 
 static void test_keyboard_text_edit()
@@ -537,6 +611,7 @@ int main()
 	test_anim_normalize_and_frame_selection();
 	test_text_edit_behavior();
 	test_hit_testing();
+	test_wheel_handling();
 	test_keyboard_text_edit();
 	test_loader_fail_safe();
 	test_loader_valid_fixtures();
