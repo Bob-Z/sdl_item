@@ -41,6 +41,41 @@ SDL_Renderer * sdl_get_renderer(const SdlContext & ctx)
 	return ctx.renderer;
 }
 
+/******************************************************************************
+  Query the renderer output size and store it in the context cache.
+  Return true when the cached size changed.
+ *****************************************************************************/
+static bool refresh_output_size(SdlContext & ctx)
+{
+	int w = 0;
+	int h = 0;
+
+	if (ctx.renderer != nullptr)
+	{
+		SDL_GetRendererOutputSize(ctx.renderer, &w, &h);
+	}
+
+	const bool changed = (w != ctx.output_w) || (h != ctx.output_h);
+	ctx.output_w = w;
+	ctx.output_h = h;
+	return changed;
+}
+
+/******************************************************************************
+  Read the cached output size, falling back to a direct SDL query if the
+  cache was never initialized (e.g. context built without sdl_init()).
+ *****************************************************************************/
+static void get_output_size(const SdlContext & ctx, int & width_px, int & height_px)
+{
+	width_px = ctx.output_w;
+	height_px = ctx.output_h;
+
+	if ((width_px <= 0 || height_px <= 0) && ctx.renderer != nullptr)
+	{
+		SDL_GetRendererOutputSize(ctx.renderer, &width_px, &height_px);
+	}
+}
+
 /*****************************************************************************/
 //You must SDL_LockSurface(surface); then SDL_UnlockSurface(surface); before calling this function
 void sdl_set_pixel(SDL_Surface *surface, int x, int y, Uint32 R, Uint32 G, Uint32 B, Uint32 A)
@@ -159,6 +194,7 @@ bool sdl_init(SdlContext & ctx, const std::string & title, const bool vsync)
 
 	SDL_RenderSetLogicalSize(ctx.renderer, DEFAULT_SCREEN_W, DEFAULT_SCREEN_H);
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+	refresh_output_size(ctx);
 	SDL_StartTextInput();
 
 	/* atexit cleanup not supported for explicit contexts; caller must call sdl_cleanup(ctx). */
@@ -174,13 +210,7 @@ void sdl_init_screen(SdlContext & ctx)
 /*****************************************************************************/
 static void get_virtual(const SdlContext & ctx, int & virtual_x_px, int & virtual_y_px, int & width_px, int & height_px)
 {
-	width_px = 0;
-	height_px = 0;
-
-	if (ctx.renderer != nullptr)
-	{
-		SDL_GetRendererOutputSize(ctx.renderer, &width_px, &height_px);
-	}
+	get_output_size(ctx, width_px, height_px);
 
 	if (ctx.currentVz == 0.0)
 	{
@@ -214,6 +244,11 @@ void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 	int zoomedW;
 	int zoomedH;
 
+	// Output size does not depend on the item: compute the virtual origin once
+	// instead of querying the renderer for every item.
+	get_virtual(ctx, vx, vy, width, height);
+	const Uint32 mouseState = SDL_GetMouseState(nullptr, nullptr);
+
 	for (auto && item : itemArray)
 	{
 		if (item->isOverlay() == true)
@@ -227,7 +262,6 @@ void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 		}
 		else
 		{
-			get_virtual(ctx, vx, vy, width, height);
 			mx = ctx.mouseX - (vx * ctx.currentVz);
 			my = ctx.mouseY - (vy * ctx.currentVz);
 			zoomedX = item->getRect().x * ctx.currentVz;
@@ -244,7 +278,7 @@ void sdl_mouse_position_manager(const SdlContext & ctx, ItemArray & itemArray)
 			item->setAnimOver(item->getDefaultAnimOver());
 
 			// Display clicked anim
-			if (SDL_GetMouseState(nullptr, nullptr))
+			if (mouseState)
 			{
 				item->setAnimClick(item->getDefaultAnimClick());
 			}
@@ -472,7 +506,11 @@ int sdl_screen_manager(SdlContext & ctx, SDL_Event * event)
 		{
 		case SDL_WINDOWEVENT_RESIZED:
 			SDL_RenderSetLogicalSize(ctx.renderer, event->window.data1, event->window.data2);
+			refresh_output_size(ctx);
 			return 1;
+		case SDL_WINDOWEVENT_SIZE_CHANGED:
+			// Also fired on fullscreen changes, where RESIZED is not sent.
+			return refresh_output_size(ctx) ? 1 : 0;
 		}
 		break;
 	case SDL_KEYDOWN:
@@ -551,20 +589,20 @@ void sdl_loop_manager(SdlContext & ctx)
  *****************************************************************************/
 static bool sdl_compute_render_rect(const SdlContext & ctx, const SDL_Rect & rect, double zoom_x, double zoom_y, int overlay, SDL_Rect & out)
 {
-	int vx = 0;
-	int vy = 0;
 	int width_px = 0;
 	int height_px = 0;
 
-	get_virtual(ctx, vx, vy, width_px, height_px);
-
 	if (overlay == 1)
 	{
+		get_output_size(ctx, width_px, height_px);
 		out.x = rect.x;
 		out.y = rect.y;
 	}
 	else
 	{
+		int vx = 0;
+		int vy = 0;
+		get_virtual(ctx, vx, vy, width_px, height_px);
 		out.x = rect.x + vx;
 		out.y = rect.y + vy;
 	}
@@ -1128,7 +1166,7 @@ SdlSize sdl_get_output_size(const SdlContext & ctx)
 	{
 		return size;
 	}
-	SDL_GetRendererOutputSize(ctx.renderer, &size.w, &size.h);
+	get_output_size(ctx, size.w, size.h);
 	return size;
 }
 

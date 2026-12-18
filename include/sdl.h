@@ -93,6 +93,11 @@ struct SdlContext
 
 	SDL_Window * window = nullptr;   // Owned by this context after sdl_init().
 	SDL_Renderer * renderer = nullptr; // Owned by this context after sdl_init().
+
+	// Cached renderer output size in pixels. Refreshed on sdl_init() and on
+	// window resize events; avoids querying SDL for every item/blit.
+	int output_w = 0;
+	int output_h = 0;
 };
 
 // Lifecycle: sdl_init() creates SDL/window/renderer state in ctx and returns false on failure.
