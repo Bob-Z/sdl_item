@@ -41,14 +41,7 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 	FILE *fp = nullptr;
 	png_structp png_ptr = nullptr;
 	png_infop info_ptr = nullptr;
-	SDL_Surface* surf = nullptr;
-	png_uint_32 width = 0U;
-	png_uint_32 height = 0U;
-	int bit_depth = 0;
-	int color_type = 0;
-	png_uint_32 i = 0U;
 	png_byte magic[8];
-	SDL_Texture * tex = nullptr;
 
 	if (width_out != nullptr)
 	{
@@ -106,6 +99,14 @@ SDL_Texture * libpng_load_texture(SdlContext & ctx, const std::string & filePath
 		// If we get here, we had a problem reading the file
 		return nullptr;
 	}
+
+	SDL_Surface* surf = nullptr;
+	png_uint_32 width = 0U;
+	png_uint_32 height = 0U;
+	int bit_depth = 0;
+	int color_type = 0;
+	png_uint_32 i = 0U;
+	SDL_Texture * tex = nullptr;
 
 	// setup libpng for using standard C fread() function with our FILE pointer
 	png_init_io(png_ptr, fp);
